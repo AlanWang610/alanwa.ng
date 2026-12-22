@@ -23,15 +23,26 @@ a:focus-visible,button:focus-visible,input:focus-visible{outline:2px solid var(-
 }
 
 /* ── on a desk ── */
-.stage{zoom:1;width:1120px;max-width:100%;margin:0 auto;padding:26px 0 100px;overflow:clip;overflow-clip-margin:120px}
+/* The bar and the book are sized to the window, so that both are in it without scrolling: at full size they
+   take 919 px of its height, and a shorter window shows them a step smaller, down to 85%, which a narrow
+   window takes whatever its height. Below 85% they are not made smaller: the page scrolls. */
+.stage{zoom:1;width:1120px;max-width:100%;margin:0 auto;padding:26px 0;overflow:clip;overflow-clip-margin:120px}
+@media (min-width:920px) and (max-height:920px){.stage{zoom:.975}}
+@media (min-width:920px) and (max-height:898px){.stage{zoom:.95}}
+@media (min-width:920px) and (max-height:875px){.stage{zoom:.925}}
+@media (min-width:920px) and (max-height:852px){.stage{zoom:.9}}
+@media (min-width:920px) and (max-height:829px){.stage{zoom:.875}}
+@media (min-width:920px) and (max-height:806px){.stage{zoom:.85}}
 @media (min-width:920px) and (max-width:1119px){.stage{zoom:.85}}
+/* a window the book just fits at 85% gives up the margin under it, not a scroll bar for the sake of the margin */
+@media (min-width:920px) and (min-height:764px) and (max-height:781px){.stage{padding-bottom:4px}}
 .px.dk .px-views{min-height:740px}
 html:not(.js) .px-view{display:block}
 html:not(.js) .px-view+.px-view{margin-top:48px}
 /* the cover, until the book is opened: /#home */
 html:not(.js) .px-view[data-v=open],html.open .px-view[data-v=cover],html:not(.js):has(#home:target) .px-view[data-v=cover]{display:none}
 html.open .px-view[data-v=open],html:not(.js):has(#home:target) .px-view[data-v=open]{display:block}
-html.open .px.dk[data-at=cover] .strip,html:not(.js):has(#home:target) .px.dk .strip{visibility:visible}
+html:not(.js):has(#home:target) .px-view[data-v=open]{margin-top:0}
 .cv-photo img{filter:none;height:auto}
 
 /* ── on a phone ── */
