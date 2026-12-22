@@ -1,0 +1,19 @@
+---
+import type { Trk } from '../../book/book';
+interface Props {
+  items: Trk[];
+  top?: boolean;
+  ghost?: boolean;
+}
+const { items, top = false, ghost = false } = Astro.props;
+---
+<ul class:list={['trks', { top }]}>
+  {items.map((t) => (
+    <li class="trk" data-go={t.go ? '' : undefined}>
+      <div class="l1"><span class="no">{t.no}</span><span class="t">{t.go && !ghost ? <a href={t.go}>{t.title}</a> : t.title}</span><span class="ld"></span><span class="pg">{t.right}</span></div>
+      {(t.note || t.link) && (
+        <div class="l2" lang="en">{t.note}{t.note && t.link ? ' ・ ' : ''}{t.link && (ghost ? <a>{t.link.label} ↗</a> : <a href={t.link.href} target="_blank" rel="noopener noreferrer">{t.link.label} ↗</a>)}</div>
+      )}
+    </li>
+  ))}
+</ul>

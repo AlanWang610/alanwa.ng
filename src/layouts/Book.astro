@@ -1,0 +1,74 @@
+---
+// Every page of the site is a page of the same book. The document carries it twice: open on a desk
+// as a spread of two pages, and one page wide for a phone. A media query shows one of them.
+import '../styles/pages.css';
+import '../styles/book.css';
+import Defs from '../components/book/Defs.astro';
+import Strip from '../components/book/Strip.astro';
+import type { ChapterKey } from '../book/book';
+import type { Ctx } from '../book/photos';
+import { site } from '../book/site';
+// the four faces that set most of a page are fetched at once, not when the stylesheet asks
+import courier from '../assets/fonts/courier-prime-400.woff2?url';
+import courierBold from '../assets/fonts/courier-prime-700.woff2?url';
+import kai from '../assets/fonts/tw-kai-400.woff2?url';
+import ming from '../assets/fonts/genryumin2-tw-400.woff2?url';
+
+interface Props {
+  title: string;
+  description?: string;
+  canonicalPath?: string;
+  here?: ChapterKey | '';
+  at?: string; // which kind of view the desk opens on: cover, lost, or a spread
+  mview: string; // the page this address is on a phone
+  moff?: string; // for a page off the running order: the page it lies after
+  ctx?: Ctx;
+  lightbox?: boolean;
+}
+const { title, description, canonicalPath, here = '', at = '', mview, moff, ctx, lightbox = false } = Astro.props;
+const { book } = await site();
+const siteUrl = Astro.site?.toString().replace(/\/$/, '') ?? '';
+const canonical = canonicalPath ? `${siteUrl}${canonicalPath}` : undefined;
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    {description && <meta name="description" content={description} />}
+    {canonical && <link rel="canonical" href={canonical} />}
+    <meta property="og:title" content={title} />
+    {description && <meta property="og:description" content={description} />}
+    <meta property="og:type" content="website" />
+    {canonical && <meta property="og:url" content={canonical} />}
+    <link rel="icon" href="/favicon.ico" sizes="32x32" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    {[kai, courier, courierBold, ming].map((f) => <link rel="preload" href={f} as="font" type="font/woff2" crossorigin />)}
+    <slot name="head" />
+    <script is:inline>document.documentElement.className = 'js' + (location.hash == '#home' ? ' open' : '')</script>
+  </head>
+  <body>
+    <Defs />
+    <div class="px dk" data-at={at} data-here={here} data-book={JSON.stringify(book.order)}>
+      <div class="stage">
+        <div class="dir dx mx p-calm p-fin">
+          <Strip here={here} />
+          <main class="px-views"><slot name="desk" /></main>
+        </div>
+      </div>
+    </div>
+    <div class="px ph" data-book={JSON.stringify(book.morder)}>
+      <div class="dir dx mx p-calm p-fin">
+        <main class="px-views"><div class="px-view px-mview px-scroll px-on" data-v={mview} data-off={moff}><slot name="phone" /></div></main>
+      </div>
+    </div>
+    {lightbox && ctx && Object.values(ctx.photos).map((p) => (
+      <div class="plate-full" popover id={p.id}><button type="button" popovertarget={p.id} popovertargetaction="hide" aria-label="Close"><img src={p.full} alt="" width={p.width} height={p.height} style={`--r:${(p.width / p.height).toFixed(4)}`} loading="lazy" decoding="async" /></button></div>
+    ))}
+    <script>
+      import '../book/turn.ts';
+    </script>
+  </body>
+</html>

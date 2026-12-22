@@ -1,0 +1,36 @@
+---
+// Two facing pages, stapled in the fold.
+import type { Book, Cue, Page, Spread } from '../../book/book';
+import type { Ctx } from '../../book/photos';
+import DeskPage from './DeskPage.astro';
+
+interface Props {
+  spread: Spread;
+  book: Book;
+  ctx: Ctx;
+  own: string; // the chapter this address is for
+}
+const { spread, book, ctx, own } = Astro.props;
+
+// what is printed on the back of a page: the page before a left-hand page, the page after a right-hand one
+function behind(page: Page, side: 'verso' | 'recto'): { page: Page; cue: Cue | null } | null {
+  if (page.chapter === 'project') {
+    const list = book.own('projects');
+    const p = list[list.length - 1];
+    return { page: p, cue: book.spreads.find((s) => s.recto === p)?.on ?? null };
+  }
+  const i = book.pages.indexOf(page);
+  if (i < 0 || page.chapter === 'cover') return null;
+  const p = book.pages[side === 'verso' ? i - 1 : i + 1];
+  if (!p || p.chapter === 'cover') return null;
+  const s = book.spreads.find((x) => x.verso === p || x.recto === p)!;
+  return { page: p, cue: s.verso === p ? s.back : s.on };
+}
+const mine = (p: Page) => p.chapter === own;
+---
+<div class="spread">
+  <i class="px-shadow l"></i><i class="px-shadow r"></i>
+  <DeskPage page={spread.verso} side="verso" cue={spread.back} behind={behind(spread.verso, 'verso')} ctx={ctx} own={mine(spread.verso)} />
+  <DeskPage page={spread.recto} side="recto" cue={spread.on} behind={behind(spread.recto, 'recto')} ctx={ctx} own={mine(spread.recto)} />
+  <i class="staple s1"></i><i class="staple s2"></i>
+</div>

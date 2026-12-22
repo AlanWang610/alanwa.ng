@@ -1,110 +1,23 @@
 ---
-import BaseLayout from '../layouts/BaseLayout.astro';
+// The cover, and 序 on the opened book. On a desk the book opens at /#home; on a phone 序 lies under the cover.
+import Book from '../layouts/Book.astro';
+import Cover from '../components/book/Cover.astro';
+import PhonePage from '../components/book/PhonePage.astro';
+import Spread from '../components/book/Spread.astro';
+import Strip from '../components/book/Strip.astro';
+import { site } from '../book/site';
+
+const { book, ctx } = await site();
+const { prev, next } = book.neighbours('home');
 ---
-
-<BaseLayout title="Form" canonicalPath="/">
-  <div class="page" style="padding-top:var(--space-4);">
-    <div class="container">
-      <div class="hero" style="padding-top:var(--space-3);padding-bottom:var(--space-4);">
-        <h1 class="hero__name">Alan Wang</h1>
-      </div>
-
-      <div class="bio" style="margin-bottom:0;">
-        <p>
-          Hi! I'm currently researching <a href="https://thetokencompany.com/" target="_blank" rel="noopener noreferrer">context compression methods for large language models</a>. I'm also interested in improving campaigning infrastructure and understanding media as an instrument of the colonial gaze.
-        </p>
-        <p>
-          Before, I was a predoctoral research fellow at MIT Sloan working on cryptocurrency market microstructure and citation networks. I studied applied mathematics and economics at Harvard College (AB/SM).
-        </p>
-        <p>
-          Most mornings and weekends, I'm usually doing some combination of running, biking, swimming, and weightlifting.
-        </p>
-        <p>
-          At Harvard, I worked on consulting projects with <a href="https://harvardanalytics.org/" target="_blank" rel="noopener noreferrer">HDAG</a> and ran an introductory Python bootcamp with <a href="https://www.hodp.org/" target="_blank" rel="noopener noreferrer">HODP</a> each semester. Outside of school, I led workouts with <a href="http://harvardrunningclub.com/" target="_blank" rel="noopener noreferrer">HCRC</a>, participated in <a href="https://www.harvardaadt.org/" target="_blank" rel="noopener noreferrer">AADT</a> (later <a href="http://adt.mit.edu/" target="_blank" rel="noopener noreferrer">ADT</a>), and taught at <a href="https://www.chinatownaccess.org/" target="_blank" rel="noopener noreferrer">Chinatown ACCESS</a>. 
-        </p>
-        <p>
-          In previous summers, I conducted biomechanics research with the <a href="https://biewenerlab.oeb.harvard.edu/" target="_blank" rel="noopener noreferrer">Biewener Lab</a> on physiological responses to exertion in cockatiels (<em>Nymphicus Hollandicus</em>). I also interned at a quantitative trading firm.
-        </p>
-      </div>
-
-      <section class="contact" aria-labelledby="contact-heading">
-        <p id="contact-heading" class="contact__intro">
-          Feel free to contact me at the email below!
-        </p>
-        <form
-          class="contact__form"
-          data-iv="yoOCB0q+g9BrqsrQ"
-          data-ct="hcJXpN2ekywj+cKECjImuvPk2rYRiRKwoC57MQFco2SEQfRkXAo="
-          autocomplete="off"
-          novalidate
-        >
-          <label class="contact__label" for="contact-answer">
-            <span>Attention is all you</span>
-            <input
-              id="contact-answer"
-              class="contact__input"
-              type="text"
-              spellcheck="false"
-              autocapitalize="off"
-              autocorrect="off"
-              aria-describedby="contact-status"
-            />
-          </label>
-          <button class="contact__submit" type="submit">Reveal</button>
-          <p id="contact-status" class="contact__status" role="status" aria-live="polite"></p>
-        </form>
-      </section>
-    </div>
-  </div>
-</BaseLayout>
-
-<script>
-  const form = document.querySelector<HTMLFormElement>('.contact__form');
-  const input = document.querySelector<HTMLInputElement>('#contact-answer');
-  const status = document.querySelector<HTMLParagraphElement>('#contact-status');
-
-  if (form && input && status) {
-    const ivB64 = form.dataset.iv ?? '';
-    const ctB64 = form.dataset.ct ?? '';
-
-    const fromB64 = (s: string) =>
-      Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
-
-    const reveal = (email: string) => {
-      const link = document.createElement('a');
-      link.href = `mailto:${email}`;
-      link.textContent = email;
-      link.className = 'contact__email';
-      status.replaceChildren(link);
-      form.querySelector('.contact__label')?.remove();
-      form.querySelector('.contact__submit')?.remove();
-    };
-
-    form.addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const guess = input.value.trim().toLowerCase();
-      if (!guess) return;
-
-      try {
-        const enc = new TextEncoder();
-        const keyBytes = await crypto.subtle.digest('SHA-256', enc.encode(guess));
-        const key = await crypto.subtle.importKey(
-          'raw',
-          keyBytes,
-          { name: 'AES-GCM' },
-          false,
-          ['decrypt'],
-        );
-        const pt = await crypto.subtle.decrypt(
-          { name: 'AES-GCM', iv: fromB64(ivB64) },
-          key,
-          fromB64(ctB64),
-        );
-        reveal(new TextDecoder().decode(pt));
-      } catch {
-        status.textContent = 'Not quite, try again!';
-        input.select();
-      }
-    });
-  }
-</script>
+<Book title="Home" canonicalPath="/" here="home" at="cover" mview="home" ctx={ctx}>
+  <Fragment slot="desk">
+    <div class="px-view px-on" data-v="cover"><div class="closed"><i class="px-shadow r"></i><Cover /></div></div>
+    <div class="px-view" data-v="open"><Spread spread={book.spreads[0]} book={book} ctx={ctx} own="home" /></div>
+  </Fragment>
+  <Fragment slot="phone">
+    <Cover phone />
+    <Strip phone here="home" />
+    <PhonePage blocks={book.phone('home')} cls="pfx" folio={book.folios('home')} prev={prev} next={next} behind={{ blocks: book.phone('workouts') }} ctx={ctx} />
+  </Fragment>
+</Book>

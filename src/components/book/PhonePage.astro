@@ -1,0 +1,35 @@
+---
+// A chapter on a phone: its pages run together as one, with the songs before and after at the foot.
+import type { Block, Cue } from '../../book/book';
+import type { Ctx } from '../../book/photos';
+import Blocks from './Blocks.astro';
+
+interface Props {
+  blocks: Block[];
+  cls?: string;
+  folio: string;
+  folioZh?: boolean;
+  prev: Cue | null;
+  next: Cue | null;
+  behind?: { blocks: Block[]; cls?: string } | null;
+  ctx: Ctx;
+}
+const { blocks, cls = '', folio, folioZh = false, prev, next, behind = null, ctx } = Astro.props;
+---
+<section class:list={['page', 'm', cls]}>
+  <Blocks blocks={blocks} ctx={ctx} phone own />
+  <div class="mflip">
+    {prev ? <a href={prev.href} rel="prev" lang="zh-Hant"><i class="tri l"></i>{prev.label}</a> : <span></span>}
+    <b>{folioZh ? <i class="zhf" lang="zh-Hant">{folio}</i> : folio}</b>
+    {next ? <a href={next.href} rel="next" lang="zh-Hant">{next.label}<i class="tri"></i></a> : <span></span>}
+  </div>
+  {next && <i class="ear"></i>}
+  {prev && <i class="ear l"></i>}
+  {behind && (
+    <div class:list={['ghostpage', behind.cls]} aria-hidden="true" inert>
+      <Blocks blocks={behind.blocks} ctx={ctx} phone ghost />
+    </div>
+  )}
+  <i class="inkfade"></i>
+  {cls !== 'plate' && <i class="photolay"></i>}
+</section>

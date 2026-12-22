@@ -1,0 +1,16 @@
+---
+// The foot of a desk page: its number at the outer corner, and beside it the song that the corner turns to.
+import type { Cue, Page } from '../../book/book';
+interface Props {
+  page: Page;
+  side: 'verso' | 'recto';
+  cue: Cue | null;
+}
+const { page, side, cue } = Astro.props;
+const zhf = page.folioZh ? 'zhf' : undefined;
+---
+{side === 'verso' ? (
+  <div class="fn mfn">{page.folio && <b class={zhf} lang={zhf && 'zh-Hant'}>{page.folio}</b>}<span lang="zh-Hant">{cue && <Fragment><i class="tri l"></i>{cue.label}</Fragment>}</span></div>
+) : (
+  <div class="fn mfn r"><span lang="zh-Hant">{cue && <Fragment>{cue.label}<i class="tri"></i></Fragment>}</span>{page.folio && <b class={zhf} lang={zhf && 'zh-Hant'}>{page.folio}</b>}</div>
+)}

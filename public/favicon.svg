@@ -1,9 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
-  <style>
-    circle { fill: #D6A34A; }
-    @media (prefers-color-scheme: dark) {
-      circle { fill: #E8C67A; }
-    }
-  </style>
-  <circle cx="16" cy="16" r="12" />
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="6" fill="#f0eadb"/><rect x=".75" y=".75" width="62.5" height="62.5" rx="5.25" fill="none" stroke="#1a2f3a" stroke-opacity=".3" stroke-width="1.5"/><path transform="translate(8.42,52.07) scale(0.04900,-0.04900)" d="M963 23Q963 -11 938.0 -26.5Q913 -42 883 -42H65V11H421V333H148V386H421V666H107V721H766Q768 756 787.0 780.0Q806 804 843 804Q872 804 897.0 784.0Q922 764 922 732Q922 701 899.0 683.5Q876 666 847 666H565V386H727Q728 419 747.0 439.5Q766 460 800 460Q825 460 846.5 441.5Q868 423 868 397Q868 366 844.5 349.5Q821 333 792 333H565V11H810Q812 44 831.0 69.5Q850 95 886 95Q916 95 939.5 75.0Q963 55 963 23Z" fill="#cf4a2c"/><path transform="translate(6.42,50.07) scale(0.04900,-0.04900)" d="M963 23Q963 -11 938.0 -26.5Q913 -42 883 -42H65V11H421V333H148V386H421V666H107V721H766Q768 756 787.0 780.0Q806 804 843 804Q872 804 897.0 784.0Q922 764 922 732Q922 701 899.0 683.5Q876 666 847 666H565V386H727Q728 419 747.0 439.5Q766 460 800 460Q825 460 846.5 441.5Q868 423 868 397Q868 366 844.5 349.5Q821 333 792 333H565V11H810Q812 44 831.0 69.5Q850 95 886 95Q916 95 939.5 75.0Q963 55 963 23Z" fill="#1a2f3a" stroke="#1a2f3a" stroke-width="14" stroke-linejoin="round"/></svg>

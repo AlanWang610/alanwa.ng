@@ -1,0 +1,71 @@
+/* The book on the real site: what the prototype's stage did, done for a window.
+   (pages.css is the printed page itself: the approved prototype's rules, cut to the ones the site uses.) */
+/* ── the faces: each file holds only the characters the pages use (see src/assets/fonts/chars.json) ── */
+@font-face{font-family:"Courier Prime";font-weight:400;font-display:swap;src:url(../assets/fonts/courier-prime-400.woff2) format("woff2")}
+@font-face{font-family:"Courier Prime";font-weight:700;font-display:swap;src:url(../assets/fonts/courier-prime-700.woff2) format("woff2")}
+@font-face{font-family:"TW-Kai";font-weight:400;font-display:swap;src:url(../assets/fonts/tw-kai-400.woff2) format("woff2")}
+@font-face{font-family:"GenRyuMin2 TW";font-weight:400;font-display:swap;src:url(../assets/fonts/genryumin2-tw-400.woff2) format("woff2")}
+@font-face{font-family:"GenRyuMin2 TW";font-weight:700 900;font-display:swap;src:url(../assets/fonts/genryumin2-tw-700-900.woff2) format("woff2")}
+@font-face{font-family:"Noto Sans TC";font-weight:400 500;font-display:swap;src:url(../assets/fonts/noto-sans-tc-400-500.woff2) format("woff2")}
+@font-face{font-family:"Noto Sans TC";font-weight:600 700;font-display:swap;src:url(../assets/fonts/noto-sans-tc-600-700.woff2) format("woff2")}
+@font-face{font-family:"Noto Sans TC";font-weight:900;font-display:swap;src:url(../assets/fonts/noto-sans-tc-900.woff2) format("woff2")}
+@font-face{font-family:"Besley";font-weight:700;font-display:swap;src:url(../assets/fonts/besley-700.woff2) format("woff2")}
+
+html{background:#bfb8a8}
+body{margin:0;min-height:100svh;background:var(--desk) url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20width%3D%27260%27%20height%3D%27260%27%3E%3Cfilter%20id%3D%27n%27%20x%3D%270%27%20y%3D%270%27%20width%3D%27100%25%27%20height%3D%27100%25%27%3E%3CfeTurbulence%20type%3D%27fractalNoise%27%20baseFrequency%3D%270.8%27%20numOctaves%3D%272%27%20seed%3D%2711%27%20stitchTiles%3D%27stitch%27/%3E%3CfeColorMatrix%20values%3D%270%200%200%200%200.22%20%200%200%200%200%200.19%20%200%200%200%200%200.14%20%200%200%200%201.1%20-0.5%27/%3E%3C/filter%3E%3Crect%20width%3D%27100%25%27%20height%3D%27100%25%27%20filter%3D%27url%28%23n%29%27/%3E%3C/svg%3E");color:var(--ink);overflow-x:clip}
+a:focus-visible,button:focus-visible,input:focus-visible{outline:2px solid var(--spot);outline-offset:2px}
+
+/* ── one of the two is shown ── */
+.px.dk{display:none}
+@media (min-width:920px){
+  .px.dk{display:block}
+  .px.ph{display:none}
+}
+
+/* ── on a desk ── */
+.stage{zoom:1;width:1120px;max-width:100%;margin:0 auto;padding:26px 0 100px;overflow:clip;overflow-clip-margin:120px}
+@media (min-width:920px) and (max-width:1119px){.stage{zoom:.85}}
+.px.dk .px-views{min-height:740px}
+html:not(.js) .px-view{display:block}
+html:not(.js) .px-view+.px-view{margin-top:48px}
+/* the cover, until the book is opened: /#home */
+html:not(.js) .px-view[data-v=open],html.open .px-view[data-v=cover],html:not(.js):has(#home:target) .px-view[data-v=cover]{display:none}
+html.open .px-view[data-v=open],html:not(.js):has(#home:target) .px-view[data-v=open]{display:block}
+html.open .px.dk[data-at=cover] .strip,html:not(.js):has(#home:target) .px.dk .strip{visibility:visible}
+.cv-photo img{filter:none;height:auto}
+
+/* ── on a phone ── */
+.px.ph{max-width:520px;margin:0 auto;box-shadow:0 0 30px rgba(30,25,15,.3)}
+.px.ph .px-views{height:auto}
+.px.ph .px-mview{position:static}
+.px.ph .px-mview{display:none}
+.px.ph .px-mview.px-on{display:flex}
+.px.ph .px-scroll{height:auto;min-height:100svh;overflow:visible}
+/* while the pages slide past, they lie in a row behind a window the size of the screen */
+.px.ph .px-views.pan{position:relative;overflow:clip}
+.px.ph .pan>.px-pan{display:flex;position:absolute;left:0;right:0;min-height:100%}
+.px.ph .page.m{width:auto}
+.px.ph .cover.m{--w:min(100vw,520px);--screen:max(100svh,540px);--ih:max(calc(var(--w)*1.49925),var(--pic));width:auto}
+.px.ph .cover.m .cv-photo img{left:calc((var(--w) - var(--ih)/1.49925)/2);top:max(calc(var(--w)*-.359),calc(var(--pic)*.5516 - var(--w)*.87154),calc(var(--pic) - var(--ih)));height:var(--ih);width:auto}
+/* narrower than the 390 px the cover was drawn at, the song list shrinks with the screen and stays two columns of single lines */
+.px.ph .cover.m .cv-songs{font-size:min(18.5px,4.75vw);column-gap:min(14px,3.6vw);white-space:nowrap}
+/* the shade along the binding edge is as wide as the page, whatever that is */
+.px.ph .p-fin .page.m::after{background-size:calc(100% - 160px) 100%}
+
+/* ── things that are real here and were drawn in the prototype ── */
+.mh h1.sub{font-weight:400}
+p.name{margin:0}
+form.blank label{flex:1;display:flex;align-items:flex-end;gap:8px;min-width:0}
+input.field{min-width:0;padding:0 2px;border:0;border-bottom:1px solid var(--ink);border-radius:0;background:none;font:inherit;color:inherit}
+button.btn{background:none;color:inherit;cursor:pointer}
+.coupon .status{min-height:0}
+.coupon .status:not(:empty){margin-top:6px}
+.coupon .status a{border-bottom:.6px solid currentColor}
+@media (pointer:coarse){input.field{font-size:16px}}
+.trk[data-go]{position:relative}
+.trk[data-go] .t a::after{content:"";position:absolute;inset:0}
+.pl button{display:block;width:100%;padding:0;border:0;background:none;cursor:zoom-in}
+.plate-full{max-width:none;max-height:none;padding:0;border:0;background:none;overflow:visible}
+.plate-full::backdrop{background:rgba(26,24,20,.9)}
+.plate-full button{display:block;padding:0;border:0;background:none;cursor:zoom-out}
+.plate-full img{display:block;width:min(94vw,calc(94svh*var(--r)));height:auto}

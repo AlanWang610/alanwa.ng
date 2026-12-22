@@ -1,0 +1,46 @@
+name: Now reading
+
+# Once a day: ask Goodreads what is on the currently-reading shelf and, when the list has changed,
+# commit src/data/now-reading.json and publish the site again. See scripts/now-reading.mjs.
+
+on:
+  schedule:
+    - cron: '23 11 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: now-reading
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Read the shelf
+        run: node scripts/now-reading.mjs
+
+      - name: Commit and publish when the list has changed
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if git diff --quiet -- src/data/now-reading.json; then
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Update now reading" -- src/data/now-reading.json
+          git push
+          # a push made by a workflow does not start other workflows, so the deploy is asked for by name
+          gh workflow run deploy.yml --ref "${GITHUB_REF_NAME}"

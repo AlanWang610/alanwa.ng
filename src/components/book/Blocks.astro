@@ -1,0 +1,102 @@
+---
+// What is printed on a page, block by block. The same blocks set a desk page, a phone page,
+// and the faint mirror image of a page seen through the paper (`ghost`: nothing in it can be used).
+import { LINKS, NOW, plateNo, type Block } from '../../book/book';
+import { phraseDesk, phrasePhone, titleGap } from '../../book/songs';
+import { INTRO } from '../../book/text';
+import type { Ctx } from '../../book/photos';
+import Lettering from './Lettering.astro';
+import Preface from './Preface.astro';
+import Tracks from './Tracks.astro';
+
+interface Props {
+  blocks: Block[];
+  ctx: Ctx;
+  phone?: boolean;
+  ghost?: boolean;
+  own?: boolean; // this page is what the address is for: its name is the document's heading
+}
+const { blocks, ctx, phone = false, ghost = false, own = false } = Astro.props;
+const dead = (html: string) => (ghost ? html.replace(/ (href|target|rel)="[^"]*"/g, '') : html);
+const day = (iso: string) => iso.replaceAll('-', '.');
+// the slip has room for six books; with fewer, it shows at least five ruled rows
+const shelf = NOW.slice(0, 6);
+const slipRows = [...shelf, ...Array(Math.max(0, 5 - shelf.length)).fill(null)];
+---
+{blocks.map((b) => (
+  <Fragment>
+    {b.t === 'head' && (
+      <Fragment>
+        <header class="mh">
+          <h2 lang="zh-Hant" style={`letter-spacing:${titleGap(b.song.title)}em;padding-left:${titleGap(b.song.title)}em`}>{b.song.title}</h2>
+          {own && !ghost ? (
+            <h1 class="sub c"><span class="zl" lang="zh-Hant">{b.song.zh}</span>{b.song.en}</h1>
+          ) : (
+            <p class="sub c"><span class="zl" lang="zh-Hant">{b.song.zh}</span>{b.song.en}</p>
+          )}
+          <div class="band" lang="zh-Hant"><div class="kl"><span class="key">1={b.song.keySig}<span class="ts"><b>{b.song.metre[0]}</b><b>{b.song.metre[1]}</b></span></span><small class="tempo">{b.song.tempo}</small></div><div class="cr2">{b.song.credits.map((c) => <span>{c}</span>)}</div></div>
+        </header>
+        <Fragment set:html={phone ? phrasePhone(b.song) : phraseDesk(b.song)} />
+      </Fragment>
+    )}
+    {b.t === 'preface' && <Preface ghost={ghost} />}
+    {b.t === 'verse' && <p class="verse" lang="en" set:html={dead(INTRO[b.chapter as keyof typeof INTRO])} />}
+    {b.t === 'sec' && <h3 class="msec">{b.label}</h3>}
+    {b.t === 'trks' && <Tracks items={b.items} top={b.top} ghost={ghost} />}
+    {b.t === 'boxes' && (
+      <div class="boxes">
+        {b.boxes.map((x) => (
+          <div class="box"><h4>{x.title}</h4><Tracks items={x.items} ghost={ghost} /></div>
+        ))}
+      </div>
+    )}
+    {b.t === 'plates' && (
+      <div class:list={['plates', b.cls]}>
+        {b.items.map((p) => {
+          const ph = ctx.photos[p.file];
+          return (
+            <figure class:list={['pl', { tall: p.tall }]}>
+              {ghost ? (
+                <img src={ph.tiny} alt="" width={ph.width} height={ph.height} />
+              ) : (
+                <button type="button" popovertarget={ph.id} aria-label={`${plateNo(p.n)} ${p.caption}`}>
+                  <img src={ph.src} srcset={ph.srcset} sizes={phone ? '(min-width: 520px) 484px, calc(100vw - 36px)' : b.cls === 'three' ? '141px' : '216px'} alt={p.caption} width={ph.width} height={ph.height} loading="lazy" decoding="async" />
+                </button>
+              )}
+              <figcaption><b lang="zh-Hant">{plateNo(p.n)}</b>{p.caption}</figcaption>
+            </figure>
+          );
+        })}
+      </div>
+    )}
+    {b.t === 'letter' && (
+      <div class="lk lk-letter">
+        <a class="env" href={ghost ? undefined : LINKS.writing} target={ghost ? undefined : '_blank'} rel={ghost ? undefined : 'noopener noreferrer'}><i class="env-air" lang="zh-Hant">航空<br/>PAR AVION</i><i class="env-post"><Lettering /></i><svg class="env-mark" viewBox="0 0 120 60" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.3"><circle cx="30" cy="30" r="24"/><circle cx="30" cy="30" r="17"/><path d="M58 14q8-6 16 0t16 0 16 0M58 25q8-6 16 0t16 0 16 0M58 36q8-6 16 0t16 0 16 0M58 47q8-6 16 0t16 0 16 0"/></g></svg><span class="lk-zh" lang="zh-Hant">寫作</span><strong><u>Writing</u><i class="ar">↗</i></strong><i class="env-rule"></i></a>
+      </div>
+    )}
+    {b.t === 'pocket' && (
+      <div class="lk pk">
+        <div class="nowcard" lang="en">
+          <p class="nh"><span class="zl" lang="zh-Hant">現正閱讀</span>Now Reading</p>
+          <table>
+            <tr><th><span class="zl" lang="zh-Hant">書名</span>Title</th><th><span class="zl" lang="zh-Hant">著者</span>Author</th><th><span class="zl" lang="zh-Hant">日期</span>Date</th></tr>
+            {slipRows.map((r, i) => (r ? <tr class={`r${i % 2}`}><td>{r.title}</td><td>{r.author}</td><td>{day(r.since)}</td></tr> : <tr><td></td><td></td><td></td></tr>))}
+          </table>
+        </div>
+        <a class="pocket" href={ghost ? undefined : LINKS.reading} target={ghost ? undefined : '_blank'} rel={ghost ? undefined : 'noopener noreferrer'}><span class="lk-zh" lang="zh-Hant">書單</span><strong><u>Reading Log</u><i class="ar">↗</i></strong></a>
+      </div>
+    )}
+    {b.t === 'project' && ctx.project && (
+      <Fragment>
+        <header class="pjh"><span class="no">{ctx.project.no}</span>{ghost ? <p class="name">{ctx.project.title}</p> : <h1 class="name">{ctx.project.title}</h1>}<p class="pjsub" lang="en">{ctx.project.sub}</p></header>
+        <Fragment set:html={dead(ctx.project.html)} />
+      </Fragment>
+    )}
+    {b.t === 'memo' && (
+      <Fragment>
+        <header class="mh"><h2 lang="zh-Hant" style="letter-spacing:3.2em;padding-left:3.2em">筆記</h2></header>
+        <div class="memo-lines"></div>
+      </Fragment>
+    )}
+  </Fragment>
+))}

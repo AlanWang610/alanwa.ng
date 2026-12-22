@@ -1,0 +1,24 @@
+---
+// The cover: the photograph in one ink, 王站 pasted on, the band, and the six songs.
+import { getImage } from 'astro:assets';
+import portrait from '../../assets/cover/cover.jpg';
+import Lettering from './Lettering.astro';
+import { HOME_OPEN } from '../../book/book';
+import { SONGS } from '../../book/songs';
+
+interface Props {
+  phone?: boolean;
+}
+const { phone = false } = Astro.props;
+const img = await getImage({ src: portrait, widths: [520, 1040, 1334], format: 'avif', quality: 55 });
+---
+<section class:list={['page', 'cover', { m: phone }]} lang="zh-Hant">
+  <div class="cv-photo"><img src={img.src} srcset={img.srcSet.attribute} sizes="(min-width: 520px) 520px, 100vw" width={img.attributes.width} height={img.attributes.height} alt="Alan Wang" fetchpriority="high" /><i class="screen"></i></div>
+  <div class="cv-title"><Lettering shadow /></div>
+  <div class="cv-band"><span>Alan Wang 個人創作歌集</span></div>
+  <div class="cv-lower">
+    <ol class="cv-songs">{SONGS.map((s, i) => <li><a href={s.url}><span>{i + 1}</span>{s.title}</a></li>)}</ol>
+    <div class="cv-foot"><span lang="en">alanwa.ng</span><span class="cv-plain">特價30元</span><a class="open" href={HOME_OPEN}>翻開<i class="tri"></i></a></div>
+  </div>
+  <i class="staple s1"></i><i class="staple s2"></i><i class="ear"></i>
+</section>

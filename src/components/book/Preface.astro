@@ -1,0 +1,40 @@
+---
+// 序: the home page's own words, moved here as they were, and the contact card.
+import { CONTACT } from '../../book/text';
+import { LINKS } from '../../book/book';
+interface Props {
+  ghost?: boolean;
+}
+const { ghost = false } = Astro.props;
+---
+<header class="mh"><h2 class="xu" lang="zh-Hant">序</h2><p class="sub c"><span class="zl" lang="zh-Hant">首頁</span>Home</p></header>
+{ghost ? <p class="name">Alan Wang</p> : <h1 class="name">Alan Wang</h1>}
+<div class="preface" lang="en">
+  <p>
+    Hi! I'm currently researching <a href="https://thetokencompany.com/" target="_blank" rel="noopener noreferrer">context compression methods for large language models</a>. I'm also interested in improving campaigning infrastructure and understanding media as an instrument of the colonial gaze.
+  </p>
+  <p>
+    Before, I was a predoctoral research fellow at MIT Sloan working on cryptocurrency market microstructure and citation networks. I studied applied mathematics and economics at Harvard College (AB/SM).
+  </p>
+  <p>
+    Most mornings and weekends, I'm usually doing some combination of running, biking, swimming, and weightlifting.
+  </p>
+  <p>
+    At Harvard, I worked on consulting projects with <a href="https://harvardanalytics.org/" target="_blank" rel="noopener noreferrer">HDAG</a> and ran an introductory Python bootcamp with <a href="https://www.hodp.org/" target="_blank" rel="noopener noreferrer">HODP</a> each semester. Outside of school, I led workouts with <a href="http://harvardrunningclub.com/" target="_blank" rel="noopener noreferrer">HCRC</a>, participated in <a href="https://www.harvardaadt.org/" target="_blank" rel="noopener noreferrer">AADT</a> (later <a href="http://adt.mit.edu/" target="_blank" rel="noopener noreferrer">ADT</a>), and taught at <a href="https://www.chinatownaccess.org/" target="_blank" rel="noopener noreferrer">Chinatown ACCESS</a>.
+  </p>
+  <p>
+    In previous summers, I conducted biomechanics research with the <a href="https://biewenerlab.oeb.harvard.edu/" target="_blank" rel="noopener noreferrer">Biewener Lab</a> on physiological responses to exertion in cockatiels (<em>Nymphicus Hollandicus</em>). I also interned at a quantitative trading firm.
+  </p>
+</div>
+<div class="coupon" lang="en">
+  <p>{CONTACT.intro}</p>
+  {ghost ? (
+    <div class="blank"><span>{CONTACT.prompt}</span><i class="field"></i><b class="btn">{CONTACT.submit}</b></div>
+  ) : (
+    <form class="blank" data-iv={CONTACT.iv} data-ct={CONTACT.ct} data-no={CONTACT.wrong} autocomplete="off" novalidate>
+      <label><span>{CONTACT.prompt}</span><input class="field" type="text" spellcheck="false" autocapitalize="off" autocorrect="off" /></label><button class="btn" type="submit">{CONTACT.submit}</button>
+    </form>
+    <p class="status" role="status" aria-live="polite"></p>
+  )}
+  <p class="links"><a href={LINKS.github} target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href={LINKS.linkedin} target="_blank" rel="noopener noreferrer">LinkedIn ↗</a><a href={LINKS.youtube} target="_blank" rel="noopener noreferrer">YouTube ↗</a></p>
+</div>

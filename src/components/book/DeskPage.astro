@@ -1,0 +1,36 @@
+---
+// One page of the open book on a desk.
+import type { Cue, Page } from '../../book/book';
+import type { Ctx } from '../../book/photos';
+import Blocks from './Blocks.astro';
+import Foot from './Foot.astro';
+import Sticker from './Sticker.astro';
+
+interface Props {
+  page: Page;
+  side: 'verso' | 'recto';
+  cue: Cue | null;
+  behind?: { page: Page; cue: Cue | null } | null; // the page printed on the other side of this leaf
+  ctx: Ctx;
+  own?: boolean;
+}
+const { page, side, cue, behind = null, ctx, own = false } = Astro.props;
+const plate = page.cls === 'plate';
+const verso = side === 'verso';
+---
+<section class:list={['page', side, page.cls]}>
+  <Blocks blocks={page.blocks} ctx={ctx} own={own} />
+  {page.stickers.map((s) => <Sticker s={s} />)}
+  <Foot page={page} side={side} cue={cue} />
+  {cue && !verso && !plate && <i class="ear"></i>}
+  {behind && !plate && (
+    <div class:list={['ghostpage', behind.page.cls !== 'plate' && behind.page.cls]} aria-hidden="true" inert>
+      <Blocks blocks={behind.page.blocks} ctx={ctx} ghost />
+      <Foot page={behind.page} side={verso ? 'recto' : 'verso'} cue={behind.cue} />
+    </div>
+  )}
+  <i class="inkfade"></i>
+  {!plate && <i class="photolay"></i>}
+  {cue && <a class:list={['px-hot', verso ? 'prev' : 'next']} href={cue.href} aria-label={verso ? 'Previous page' : 'Next page'}></a>}
+  {cue && (verso || plate) && <i class:list={['ear', { l: verso }]}></i>}
+</section>

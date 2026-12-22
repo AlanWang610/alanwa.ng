@@ -1,0 +1,31 @@
+---
+// A project's own page. It is off the running order of the book: only its line under Projects opens it.
+import Book from '../../layouts/Book.astro';
+import PhonePage from '../../components/book/PhonePage.astro';
+import Spread from '../../components/book/Spread.astro';
+import Strip from '../../components/book/Strip.astro';
+import { chapter } from '../../book/book';
+import { entry, projectPage, site, type Project } from '../../book/site';
+
+export async function getStaticPaths() {
+  const { projects } = await site();
+  return projects.map((project, index) => ({ params: { slug: project.id }, props: { project, index } })).filter((r) => entry(r.props.project).page);
+}
+interface Props {
+  project: Project;
+  index: number;
+}
+const { project, index } = Astro.props;
+const { book, ctx: base } = await site();
+const ctx = { ...base, project: projectPage(project, index) };
+const spread = book.projectSpread(entry(project), index);
+---
+<Book title={project.data.title} description={project.data.summary} canonicalPath={`/projects/${project.id}/`} here="projects" mview={spread.id} moff="projects" ctx={ctx}>
+  <Fragment slot="desk">
+    <div class="px-view px-on" data-v={spread.id} data-off={book.projectsAt}><Spread spread={spread} book={book} ctx={ctx} own="project" /></div>
+  </Fragment>
+  <Fragment slot="phone">
+    <Strip phone here="projects" />
+    <PhonePage blocks={spread.verso.blocks} cls="proj" folio="附錄" folioZh prev={spread.back} next={spread.on} behind={{ blocks: book.phone('projects') }} ctx={ctx} />
+  </Fragment>
+</Book>

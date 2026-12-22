@@ -1,0 +1,33 @@
+---
+// A chapter's address: on a desk, every spread its pages lie on; on a phone, the chapter as one page.
+import Book from '../../layouts/Book.astro';
+import PhonePage from './PhonePage.astro';
+import Spread from './Spread.astro';
+import Strip from './Strip.astro';
+import { chapter, type ChapterKey } from '../../book/book';
+import { site } from '../../book/site';
+import { DESCRIPTION } from '../../book/text';
+import type { SongKey } from '../../book/songs';
+
+interface Props {
+  chapter: SongKey;
+}
+const key = Astro.props.chapter;
+const c = chapter(key);
+const { book, ctx } = await site();
+const spreads = book.of(key);
+const { prev, next } = book.neighbours(key);
+const back = book.behind(key);
+const plate = key === 'photography';
+---
+<Book title={c.en} description={DESCRIPTION[key]} canonicalPath={c.url} here={key} mview={key} ctx={ctx} lightbox={plate}>
+  <Fragment slot="desk">
+    {spreads.map((s, i) => (
+      <div class:list={['px-view', { 'px-on': i === 0 }]} data-v={s.id}><Spread spread={s} book={book} ctx={ctx} own={key} /></div>
+    ))}
+  </Fragment>
+  <Fragment slot="phone">
+    <Strip phone here={key} />
+    <PhonePage blocks={book.phone(key)} cls={plate ? 'plate' : ''} folio={book.folios(key)} folioZh={plate} prev={prev} next={next} behind={back && { blocks: book.phone(back as ChapterKey), cls: back === 'home' ? 'pfx' : '' }} ctx={ctx} />
+  </Fragment>
+</Book>

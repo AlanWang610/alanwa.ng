@@ -1,0 +1,10 @@
+---
+import { STICKERS } from '../../book/stickers';
+import type { Sticker } from '../../book/book';
+interface Props {
+  s: Sticker;
+}
+const { s } = Astro.props;
+const art = STICKERS[s.name];
+---
+<svg class={`st ${s.name}`} style={s.style} viewBox={art.viewBox} aria-hidden="true" set:html={art.inner} />

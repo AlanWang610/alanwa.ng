@@ -1,0 +1,41 @@
+---
+// The navigation melody: the first line of 《外婆的澎湖灣》, one page of the site to a pair of notes.
+import Lettering from './Lettering.astro';
+import { CHAPTERS, HOME_OPEN, type ChapterKey } from '../../book/book';
+
+interface Props {
+  here?: ChapterKey | '';
+  phone?: boolean;
+}
+const { here = '', phone = false } = Astro.props;
+
+// each page's notes: a digit, and whether it carries the dot of the low octave
+type N = [string, boolean];
+const NOTES: Record<ChapterKey, N[][]> = {
+  home: [[['3', true]], [['5', true]]],
+  workouts: [[['5', true]], [['5', true]]],
+  teaching: [[['6', true]], [['1', false]]],
+  projects: [[['6', true]], [['5', true]]],
+  photography: [[['1', false]], [['1', false]]],
+  writing: [[['1', false]], [['6', true], ['5', true]]],
+  reading: [[['5', true]], [['5', true]]],
+};
+const entries = CHAPTERS.map((c) => ({ ...c, href: c.key === 'home' ? HOME_OPEN : c.url, notes: NOTES[c.key] }));
+const rows = phone ? [entries.slice(0, 4), entries.slice(4)] : [entries];
+---
+<nav class:list={['strip', { m: phone }, 'b', 'peng']} aria-label="Pages" id={phone && here === 'home' ? 'home' : undefined}>
+  {phone ? (
+    <div class="strip-top"><a class="wm" href="/"><Lettering strip /></a><small lang="zh-Hant">《外婆的澎湖灣》葉佳修詞曲</small><span class="jp-sig" aria-hidden="true">1=G<span class="ts"><b>4</b><b>4</b></span></span></div>
+  ) : (
+    <Fragment><a class="wm" href="/"><Lettering strip /><small lang="zh-Hant">《外婆的澎湖灣》<br/>葉佳修詞曲</small></a><span class="jp-sig" aria-hidden="true">1=G<span class="ts"><b>4</b><b>4</b></span></span></Fragment>
+  )}
+  {rows.map((row, r) => (
+    <div class="jq">
+      {row.map((e) => (
+        <Fragment><a class:list={['jm', e.key === 'reading' ? 'wide' : 'e8', { here: e.key === here }]} href={e.href} data-k={phone ? undefined : e.key} aria-current={e.key === here ? 'page' : undefined}><span class="jm-row" aria-hidden="true">{e.notes.map((beat, i) => (
+          <span class:list={['jb', { 'sl u2': beat.length > 1 }]}><span class="jb-n">{beat.map(([d, lo]) => <span class={lo ? 'lo' : undefined}>{d}</span>)}</span><span class="jb-ly">{[...e.zh][i]}</span></span>
+        ))}</span><span class="jm-en">{e.en}</span></a>{e.key === 'projects' && <span class="jp-bar b"></span>}{e.key === 'reading' && <span class="jp-end b"></span>}</Fragment>
+      ))}
+    </div>
+  ))}
+</nav>

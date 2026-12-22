@@ -1,0 +1,15 @@
+---
+// 王站, drawn letters. `strip`: side by side for the melody; otherwise one above the other, as on the cover.
+import { WANG, ZHAN } from '../../book/lettering';
+interface Props {
+  strip?: boolean;
+  shadow?: boolean; // the second colour, printed a little off
+}
+const { strip = false, shadow = false } = Astro.props;
+const flip = 'scale(1,-1)';
+---
+{strip ? (
+  <svg class="lettering ltface" viewBox="0 20 2060 980" role="img" aria-label="王站"><g fill="currentColor"><path transform={`translate(0,880) ${flip}`} d={WANG}/><path transform={`translate(1060,880) ${flip}`} d={ZHAN}/></g></svg>
+) : (
+  <svg class="lettering ltface" viewBox="-60 -60 1155 2195" role="img" aria-label="王站">{shadow && <g transform="translate(35,35)"><g fill="var(--spot)"><path transform={`translate(0,880) ${flip}`} d={WANG}/><path transform={`translate(0,1920) ${flip}`} d={ZHAN}/></g></g>}<g fill="currentColor"><path transform={`translate(0,880) ${flip}`} d={WANG}/><path transform={`translate(0,1920) ${flip}`} d={ZHAN}/></g></svg>
+)}
