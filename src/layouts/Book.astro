@@ -5,6 +5,7 @@ import '../styles/pages.css';
 import '../styles/book.css';
 import Defs from '../components/book/Defs.astro';
 import Strip from '../components/book/Strip.astro';
+import Light from '../components/book/Light.astro';
 import type { ChapterKey } from '../book/book';
 import type { Ctx } from '../book/photos';
 import { site } from '../book/site';
@@ -51,6 +52,7 @@ const canonical = canonicalPath ? `${siteUrl}${canonicalPath}` : undefined;
     {[kai, courier, courierBold, ming].map((f) => <link rel="preload" href={f} as="font" type="font/woff2" crossorigin />)}
     <slot name="head" />
     <script is:inline>document.documentElement.className = 'js' + (location.hash == '#home' ? ' open' : '')</script>
+    <Light />
   </head>
   <body>
     <Defs />
