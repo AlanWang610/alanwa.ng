@@ -13,6 +13,9 @@ import courier from '../assets/fonts/courier-prime-400.woff2?url';
 import courierBold from '../assets/fonts/courier-prime-700.woff2?url';
 import kai from '../assets/fonts/tw-kai-400.woff2?url';
 import ming from '../assets/fonts/genryumin2-tw-400.woff2?url';
+// A browser keeps a tab icon by its address, and the icon before this one was at /favicon.svg too.
+// Raise the number when the drawing changes, so that a browser that has the old one fetches the new.
+const ICON = '?v=2';
 
 interface Props {
   title: string;
@@ -42,9 +45,9 @@ const canonical = canonicalPath ? `${siteUrl}${canonicalPath}` : undefined;
     {description && <meta property="og:description" content={description} />}
     <meta property="og:type" content="website" />
     {canonical && <meta property="og:url" content={canonical} />}
-    <link rel="icon" href="/favicon.ico" sizes="32x32" />
-    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
-    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="icon" href={`/favicon.ico${ICON}`} sizes="32x32" />
+    <link rel="icon" href={`/favicon.svg${ICON}`} type="image/svg+xml" />
+    <link rel="apple-touch-icon" href={`/apple-touch-icon.png${ICON}`} />
     {[kai, courier, courierBold, ming].map((f) => <link rel="preload" href={f} as="font" type="font/woff2" crossorigin />)}
     <slot name="head" />
     <script is:inline>document.documentElement.className = 'js' + (location.hash == '#home' ? ' open' : '')</script>
