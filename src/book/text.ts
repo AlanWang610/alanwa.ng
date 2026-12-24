@@ -4,7 +4,7 @@ import type { SongKey } from './songs';
 /** The sentence under each song's opening phrase: the old page intros. A song left empty has no line. */
 export const INTRO: Record<SongKey, string> = {
   workouts:
-    "I believe in cultivating the body daily through a combination of cardiovascular and strength training. Run and cycle more during the summer, swim and lift more during the winter. Here's a list of my favorite places to go to.",
+    "I believe in cultivating the body daily through a combination of cardiovascular and strength training. Here's a list of my favorite routes.",
   teaching:
     'I believe that if learning should be active, effective teaching that recreates and facilitates discovery in a group setting is more effective than teaching that optimizes for coverage. <a href="https://thedecisionlab.com/biases/hyperbolic-discounting" target="_blank" rel="noopener noreferrer">Late night office hours</a> in Quincy dining hall on the other hand...',
   projects: '',
