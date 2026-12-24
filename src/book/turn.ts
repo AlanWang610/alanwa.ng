@@ -323,7 +323,7 @@ D.addEventListener('click', (e) => {
     e.preventDefault();
     // a corner pressed again before its page has lifted is another step, not the same one
     (busy || turn || glide) && a.matches('.px-hot,.mflip a') ? step(a.matches('.next,[rel=next]')) : link(a.href);
-  } else if (t.closest('.page.cover')) link('/#home');
+  } else if (wide.matches && t.closest('.page.cover')) link('/#home'); // on a phone the cover is swiped open
   // while a page turns, the view it turns to is hidden and cannot be pressed, but its corners are where they will be
   else if ((busy || turn) && wide.matches) {
     const at = (q: string) => [...dv[cur].querySelectorAll(q)].some((c) => ((r) => e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom)(c.getBoundingClientRect()));
@@ -427,6 +427,7 @@ function drop(e: PointerEvent, cancel: boolean) {
   // which page it goes to: a flick counts from the open one, and one against the way the finger went takes the page back
   const k = cancel || !h.moved ? 0 : flick ? (v * dx > 0 ? -Math.sign(v) : 0) : Math.abs(off) > w * 0.4 ? -Math.sign(off) : 0, t = row[k];
   if (t) {
+    H.classList.add('swiped'); // the cover's hint has been taken
     const left = { ...where(new URL(location.href))!, mid: mcur }, y = scrollY, ys = { ...laid }, was = Object.entries(row);
     alone();
     arrive(t, true);
@@ -580,6 +581,6 @@ H.classList.remove('open');
 const near = () => [true, false].forEach((f) => corner(f) && load(new URL(corner(f)!, location.href).pathname).catch(() => {}));
 if (!thrifty) {
   (window.requestIdleCallback ?? setTimeout)(near);
-  D.addEventListener('pointerover', (e) => (e.target as Element).closest('.strip,.cv-songs') && all());
+  D.addEventListener('pointerover', (e) => (e.target as Element).closest('.strip') && all());
   D.addEventListener('touchstart', all, { passive: true, once: true });
 }

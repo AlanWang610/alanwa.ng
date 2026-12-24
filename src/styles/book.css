@@ -71,11 +71,27 @@ html.open .px.ph .px-mview[data-v=home],html:not(.js):has(#home:target) .px.ph .
 .px.ph .px-views.pan{overflow:hidden;overflow:clip}
 .px.ph .pan>.px-mview{will-change:transform}
 .px.ph .pan>.px-pan{display:flex;position:absolute;left:0;right:0}
-/* the words at the foot are pressed by their corner as well: the link reaches out over it */
+/* the words at the foot are pressed by their corner as well: the link reaches out over it. The cover is swiped open,
+   not pressed: its link is for a keyboard, a screen reader, and a browser without JavaScript */
+.js .px.ph .cover .open{pointer-events:none}
 .px.ph .ear{pointer-events:none}
 .px.ph .mflip a,.px.ph .cv-foot .open{position:relative}
 .px.ph .mflip a::after,.px.ph .cv-foot .open::after{content:"";position:absolute;inset:-22px -12px -20px -40px}
-.px.ph .mflip a[rel=next]::after,.px.ph .cv-foot .open::after{left:-12px;right:-44px}
+.px.ph .mflip a[rel=next]::after{left:-12px;right:-44px}
+.px.ph .cv-foot .open::after{left:-12px;right:-24px}
+/* swipe this way: a red point runs along the rule at the cover's foot while the cover lies still, until a page has been
+   swiped. Its box is as long as the rule and slides, the point rides at the front of it. Less motion: the point stands */
+.cv-hint{position:absolute;inset:0 0 auto;opacity:0;pointer-events:none}
+.cv-hint::before{content:"";position:absolute;left:-5px;top:-6px;width:11px;height:11px;border-radius:50%;background:var(--spot)}
+.cv-hint::after{content:"";position:absolute;left:0;top:-2.5px;width:84px;height:4px;border-radius:2px;background:linear-gradient(90deg,var(--spot),rgba(207,74,44,0));transform-origin:0 50%}
+.js:not(.swiped,[data-drag]) .cv-hint{animation:hint 3.6s linear 1.1s infinite}
+.js:not(.swiped,[data-drag]) .cv-hint::after{animation:hint-tail 3.6s linear 1.1s infinite both}
+@keyframes hint{0%{transform:translateX(100%);opacity:0}5.8%{transform:translateX(100%);opacity:1;animation-timing-function:cubic-bezier(.5,0,.2,1)}46.7%{transform:none;opacity:1}58.3%,to{transform:none;opacity:0}}
+@keyframes hint-tail{0%,7%{transform:scaleX(0)}23.3%{transform:none}47.8%,to{transform:scaleX(0)}}
+@media (prefers-reduced-motion:reduce){
+  .js:not(.swiped) .cv-hint{animation:none!important;opacity:1;transform:translateX(50%)}
+  .js .cv-hint::after{animation:none!important}
+}
 .px.ph .page.m{width:auto}
 .px.ph .cover.m{--w:min(100vw,520px);--screen:max(100dvh,540px);--ih:max(calc(var(--w)*1.49925),var(--pic));width:auto}
 .px.ph .cover.m .cv-photo img{left:calc((var(--w) - var(--ih)/1.49925)/2);top:max(calc(var(--w)*-.359),calc(var(--pic)*.5516 - var(--w)*.87154),calc(var(--pic) - var(--ih)));height:var(--ih);width:auto}

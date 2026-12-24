@@ -104,7 +104,7 @@ body{margin:0;font-family:var(--font-sans,system-ui,sans-serif);color:var(--fore
 .cover.m .cv-lower{top:calc(var(--pic) + 43px);padding:24px 24px 0}
 .cover.m .cv-songs{font-size:18.5px;gap:12px 14px}
 .cover.m .cv-songs span{margin-right:6px}
-.cover.m .cv-foot{left:24px;right:44px;bottom:22px}
+.cover.m .cv-foot{left:24px;right:24px;bottom:22px}
 .strip{margin-bottom:0}
 .wm .lettering{width:58px;height:auto}
 .strip{padding-top:11px}
@@ -336,8 +336,8 @@ body{margin:0;font-family:var(--font-sans,system-ui,sans-serif);color:var(--fore
 .px-hot.prev{left:0}.px-hot.next{right:0}
 .px .ear{transition:width .16s ease,height .16s ease;cursor:pointer}
 .px .page:has(.px-hot.next:hover) .ear:not(.l),.px .page:has(.px-hot.prev:hover) .ear.l{width:42px;height:42px}
-.px .strip a,.px .cv-songs a,.px .cover .open,.px .trk[data-go],.px .mflip a,.px .lost-links a{cursor:pointer}
-.px .page.cover{cursor:pointer}
+.px .strip a,.px .cover .open,.px .trk[data-go],.px .mflip a,.px .lost-links a{cursor:pointer}
+.px.dk .page.cover{cursor:pointer}
 .px .trk[data-go]:hover .t{text-decoration:underline;text-underline-offset:3px}
 .px .strip .jm:hover .jm-en{text-decoration:underline;text-underline-offset:3px}
 .px.dk .page{touch-action:pan-y}
