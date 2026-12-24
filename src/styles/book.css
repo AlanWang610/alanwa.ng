@@ -120,11 +120,12 @@ button.btn{background:none;color:inherit;cursor:pointer}
 .trk[data-go]{position:relative}
 .trk[data-go] .t a::after{content:"";position:absolute;inset:0}
 .pl button{display:block;width:100%;padding:0;border:0;background:none;cursor:zoom-in}
-.plate-full{max-width:none;max-height:none;padding:0;border:0;background:none;overflow:visible}
-.plate-full::backdrop{background:rgba(26,24,20,.9)}
-.plate-full button{display:block;padding:0;text-align:left;border:0;background:none;cursor:zoom-out}
+/* enlarged, a photograph is a print lying on the page, which stays as it is: white stock, --p of it around, and a soft shadow */
+.plate-full{--p:16px;max-width:none;max-height:none;padding:0;border:0;background:none;overflow:visible}
+.plate-full button{display:block;padding:var(--p) var(--p) 12px;text-align:left;border:0;background:#fbf8f0;box-shadow:0 0 0 .5px rgba(50,42,28,.28),0 1px 3px rgba(40,32,18,.35),0 18px 44px rgba(40,32,18,.42);cursor:zoom-out}
 /* the photograph leaves room under it for its caption, --n lines of it at the most */
-.plate-full img{display:block;width:min(94vw,calc((95svh - 12px - 22px*var(--n))*var(--r)));height:auto}
-.plate-full .cap{display:block;width:0;min-width:100%;padding-top:10px;font:400 15px/22px "Courier Prime","TW-Kai","Courier New",Courier,"Kaiti TC","BiauKai","DFKai-SB",serif;letter-spacing:-.02em;color:var(--paper)}
+.plate-full img{display:block;width:min(calc(94vw - 2*var(--p)),calc((94svh - var(--p) - 24px - 22px*var(--n))*var(--r)));height:auto}
+.plate-full .cap{display:block;width:0;min-width:100%;padding-top:10px;font:400 15px/22px "Courier Prime","TW-Kai","Courier New",Courier,"Kaiti TC","BiauKai","DFKai-SB",serif;letter-spacing:-.02em;color:var(--ink)}
 .plate-full .cap b{font:500 13px/1 var(--hei);letter-spacing:.1em;margin-right:10px}
+@media (max-width:600px),(max-height:500px){.plate-full{--p:10px}}
 @media (max-height:500px){.plate-full .cap{font-size:12px}.plate-full .cap b{font-size:11px}} /* a phone on its side */
