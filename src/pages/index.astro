@@ -1,5 +1,5 @@
 ---
-// The cover, and 序 on the opened book. On a desk the book opens at /#home; on a phone 序 lies under the cover.
+// The cover, and 序 on the opened book, which is at /#home.
 import Book from '../layouts/Book.astro';
 import Cover from '../components/book/Cover.astro';
 import PhonePage from '../components/book/PhonePage.astro';
@@ -15,9 +15,9 @@ const { prev, next } = book.neighbours('home');
     <div class="px-view px-on" data-v="cover"><div class="closed"><i class="px-shadow r"></i><Cover /></div></div>
     <div class="px-view" data-v="open"><Spread spread={book.spreads[0]} book={book} ctx={ctx} own="home" /></div>
   </Fragment>
+  <Cover phone slot="phone-cover" />
   <Fragment slot="phone">
-    <Cover phone />
     <Strip phone here="home" />
-    <PhonePage blocks={book.phone('home')} cls="pfx" folio={book.folios('home')} prev={prev} next={next} behind={{ blocks: book.phone('workouts') }} ctx={ctx} />
+    <PhonePage blocks={book.phone('home')} cls="pfx" folio={book.mfolio('home')} prev={prev} next={next} behind={{ blocks: book.phone('workouts') }} ctx={ctx} />
   </Fragment>
 </Book>

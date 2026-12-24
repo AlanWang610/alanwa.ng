@@ -31,6 +31,7 @@ interface Props {
 }
 const { title, description, canonicalPath, here = '', at = '', mview, moff, ctx, lightbox = false } = Astro.props;
 const { book } = await site();
+const cover = Astro.slots.has('phone-cover');
 const siteUrl = Astro.site?.toString().replace(/\/$/, '') ?? '';
 const canonical = canonicalPath ? `${siteUrl}${canonicalPath}` : undefined;
 ---
@@ -66,7 +67,10 @@ const canonical = canonicalPath ? `${siteUrl}${canonicalPath}` : undefined;
     </div>
     <div class="px ph" data-book={JSON.stringify(book.morder)}>
       <div class="dir dx mx p-calm p-fin">
-        <main class="px-views"><div class="px-view px-mview px-scroll px-on" data-v={mview} data-off={moff}><slot name="phone" /></div></main>
+        <main class="px-views">
+          {cover && <div class="px-view px-mview px-scroll px-on" data-v="cover"><slot name="phone-cover" /></div>}
+          <div class:list={['px-view', 'px-mview', 'px-scroll', { 'px-on': !cover }]} data-v={mview} data-off={moff}><slot name="phone" /></div>
+        </main>
       </div>
     </div>
     {lightbox && ctx && Object.values(ctx.photos).map((p) => (

@@ -28,6 +28,6 @@ const plate = key === 'photography';
   </Fragment>
   <Fragment slot="phone">
     <Strip phone here={key} />
-    <PhonePage blocks={book.phone(key)} cls={plate ? 'plate' : ''} folio={book.folios(key)} folioZh={plate} prev={prev} next={next} behind={back && { blocks: book.phone(back as ChapterKey), cls: back === 'home' ? 'pfx' : '' }} ctx={ctx} />
+    <PhonePage blocks={book.phone(key)} cls={plate ? 'plate' : ''} folio={book.mfolio(key)} prev={prev} next={next} behind={back && { blocks: book.phone(back as ChapterKey), cls: back === 'home' ? 'pfx' : '' }} ctx={ctx} />
   </Fragment>
 </Book>

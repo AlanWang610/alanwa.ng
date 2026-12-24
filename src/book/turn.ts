@@ -1,12 +1,13 @@
 // Turning the pages. Every link of the book is an ordinary link to an ordinary page and works without
 // this file. With it, the page a link leads to is fetched, its leaves are put into the document, and
 // the book turns to it: on a desk each leaf sweeps over about the fold (several in a riffle when the
-// jump is long, and a page can be dragged across); on a phone the pages slide past in a row.
+// jump is long, and a page can be dragged across); on a phone the pages lie in a row and slide past, by a tap
+// or under the finger.
 // Nothing here is a framework: it is the one script of the site.
 
 type Meta = { title: string; here: string; views: string[]; m: string };
 type Turn = { anims: Animation[]; fwd: boolean; dur: number; add: (path: string[]) => void; start: (at: number) => void; end: () => void };
-type Place = { u: URL; m: Meta; id: string; open: boolean };
+type Place = { u: URL; m: Meta; id: string; mid: string }; // an address, and the views it is on a desk and on a phone
 
 const D = document, H = D.documentElement;
 const $ = <T extends HTMLElement = HTMLElement>(sel: string, el: ParentNode = D) => el.querySelector<T>(sel);
@@ -21,33 +22,33 @@ let cur = '', mcur = '', drag: any = null;
 
 // ── the pages of the book, as they arrive ──
 function take(doc: Document, path: string) {
-  const views = [...doc.querySelectorAll<HTMLElement>('.px.dk .px-view')], m = $('.px-mview', doc)!;
-  for (const v of [...views, m]) {
-    const set = v === m ? mv : dv, id = v.dataset.v!;
+  const views = [...doc.querySelectorAll<HTMLElement>('.px.dk .px-view')], mviews = [...doc.querySelectorAll<HTMLElement>('.px-mview')];
+  for (const v of [...views, ...mviews]) {
+    const phone = mviews.includes(v), set = phone ? mv : dv, id = v.dataset.v!;
     if (set[id]) continue;
     if (doc !== D) {
       v.classList.remove('px-on');
       // a page that is not open yet does not fetch its pictures
       v.querySelectorAll('img').forEach((i) => i.closest('.cover') || (i.loading = 'lazy'));
-      (v === m ? mbox : box).append(v);
+      (phone ? mbox : box).append(v);
     }
     set[id] = v;
   }
-  metas[path] = { title: doc.title, here: $('.px.dk', doc)!.dataset.here!, views: views.map((v) => v.dataset.v!), m: m.dataset.v! };
+  metas[path] = { title: doc.title, here: $('.px.dk', doc)!.dataset.here!, views: views.map((v) => v.dataset.v!), m: mviews[0].dataset.v! };
 }
 const load = (path: string) =>
   (loads[path] ??= metas[path]
     ? Promise.resolve()
     : fetch(path).then((r) => (r.ok ? r.text() : Promise.reject())).then((t) => take(new DOMParser().parseFromString(t, 'text/html'), path)));
 loads[location.pathname] = Promise.resolve();
-const thrifty = (navigator as any).connection?.saveData, all = () => thrifty || MORDER.forEach((o) => load(o[1]).catch(() => {}));
+const thrifty = (navigator as any).connection?.saveData, all = () => thrifty || MORDER.forEach((o) => load(o[1].split('#')[0]).catch(() => {}));
 
 /** Which views an address means. */
 function where(u: URL): Place | undefined {
   const m = metas[u.pathname], h = u.hash.slice(1);
   if (!m) return;
-  const home = u.pathname === '/';
-  return { u, m, id: home ? (h === 'home' ? 'open' : 'cover') : m.views.includes(h) ? h : m.views[0], open: home && h === 'home' };
+  if (u.pathname === '/') return h === 'home' ? { u, m, id: 'open', mid: 'home' } : { u, m, id: 'cover', mid: 'cover' };
+  return { u, m, id: m.views.includes(h) ? h : m.views[0], mid: m.m };
 }
 const posIn = (order: string[][], set: Record<string, HTMLElement>, id: string): number => {
   const i = order.findIndex((o) => o[0] === id), off = set[id]?.dataset.off;
@@ -205,82 +206,99 @@ async function leaf(path: string[], fwd: boolean) {
   next();
 }
 
-// ── a phone: the pages between pass in a row ──
-async function pan(path: string[], fwd: boolean, top: () => number) {
-  const n = path.length - 1, sg = fwd ? 1 : -1, els = path.map((id) => mv[id]), TT = 340 + (n - 1) * 150, y = scrollY;
-  const pos = (t: number) => n * (n > 1 ? ez(t / TT) : 1 - (1 - t / TT) ** 3);
-  mbox.style.height = innerHeight + 'px';
+// ── a phone: the pages lie in a row ──
+const laid: Record<string, number> = {}; // the pages beside the open one, and how far down each is scrolled
+const level = () => Object.entries(laid).forEach(([id, y]) => (mv[id].style.top = scrollY - y + 'px'));
+/** Lays a page in the row, scrolled down by `y`. It is moved into its place beside the open one by a transform. */
+function lay(id: string, y = 0) {
   mbox.classList.add('pan');
-  els.forEach((v) => v.classList.add('px-pan'));
-  const land = top();
-  els.forEach((v, k) => (v.style.top = -(k ? (k === n ? land : 0) : y) + 'px'));
+  mv[id].classList.add('px-pan');
+  laid[id] = y;
+  level();
+}
+// on the way back the browser scrolls the open page to where it was: the others stay where they are
+addEventListener('scroll', level);
+/** Leaves the open page alone in its place. */
+function alone() {
+  mbox.classList.remove('pan');
+  for (const [id, v] of Object.entries(mv)) {
+    delete laid[id];
+    v.classList.remove('px-pan');
+    v.style.top = v.style.transform = '';
+  }
+}
+/** The page that was open, scrolled down by `y`, goes, and the last of the path comes, past the ones between. */
+async function pan(path: string[], fwd: boolean, y: number) {
+  const n = path.length - 1, sg = fwd ? 1 : -1, TT = 340 + (n - 1) * 150;
+  const pos = (t: number) => n * (n > 1 ? ez(t / TT) : 1 - (1 - t / TT) ** 3);
   scrollTo(0, 0);
+  path.forEach((id, k) => k < n && lay(id, k ? 0 : y));
   const K = Math.max(2, Math.round(TT / 30));
-  const anims = els.map((v, k) => {
+  const anims = path.map((id, k) => {
     const kf: Keyframe[] = [];
     for (let q = 0; q <= K; q++) kf.push({ offset: q / K, transform: `translateX(${(sg * (k - pos((q / K) * TT)) * 100).toFixed(3)}%)` });
-    return v.animate(kf, { duration: TT, fill: 'both' });
+    return mv[id].animate(kf, { duration: TT, fill: 'both' });
   });
   await Promise.all(anims.map((a) => a.finished));
   anims.forEach((a) => a.cancel());
-  els.forEach((v) => (v.classList.remove('px-pan'), (v.style.top = '')));
-  mbox.classList.remove('pan');
-  mbox.style.height = '';
-  scrollTo(0, land);
+  alone();
 }
-const stripTop = (id: string) => () => $('.strip', mv[id])!.offsetTop;
 
 // ── going somewhere ──
 /** The leaves (on a phone, the pages) from the view that is open to a place, and which way they go. */
 async function way(t: Place) {
-  const [order, set, from, to] = wide.matches ? [ORDER, dv, cur, t.id] : [MORDER, mv, mcur, t.m.m];
+  const [order, set, from, to] = wide.matches ? [ORDER, dv, cur, t.id] : [MORDER, mv, mcur, t.mid];
   const a = posIn(order, set, from), b = posIn(order, set, to);
   if (still.matches || !box.animate || from === to || a !== a || b !== b) return;
   return { path: await pathTo(order, set, from, to), fwd: b > a };
 }
-/** Goes to a place. On a phone it is done when the pages lie still; on a desk the leaves are on their way. */
-async function go(t: Place, w: Awaited<ReturnType<typeof way>>, push: boolean) {
-  const desk = wide.matches, same = t.m.m === mcur;
-  let moving: Promise<void> | undefined;
+/** Opens a place, without moving anything. */
+function arrive(t: Place, push: boolean) {
   show(t.id);
-  mshow(t.m.m);
-  if (w) moving = desk ? void leaf(w.path, w.fwd) : pan(w.path, w.fwd, t.open ? stripTop(t.m.m) : () => 0);
-  else if (!desk) scrollTo({ top: t.open ? stripTop(t.m.m)() : 0, behavior: same && !still.matches ? 'smooth' : 'auto' });
+  mshow(t.mid);
   mark(t.m);
   if (push) history.pushState(0, '', t.u.pathname + t.u.hash);
-  await moving;
+}
+/** Goes to a place. On a phone it is done when the pages lie still; on a desk the leaves are on their way. */
+async function go(t: Place, w: Awaited<ReturnType<typeof way>>, push: boolean) {
+  const desk = wide.matches, same = t.mid === mcur, y = scrollY;
+  arrive(t, push);
+  if (w) await (desk ? void leaf(w.path, w.fwd) : pan(w.path, w.fwd, y));
+  else if (!desk) scrollTo({ top: 0, behavior: same && !still.matches ? 'smooth' : 'auto' });
 }
 
-// the corners of the view that is open
+// where the corners of the view that is open lead
 const corner = (fwd: boolean) =>
-  (wide.matches ? $<HTMLAnchorElement>(fwd ? '.px-hot.next' : '.px-hot.prev', dv[cur]) : $<HTMLAnchorElement>(fwd ? '.mflip a[rel=next]' : '.mflip a[rel=prev]', mv[mcur]))?.href;
+  (wide.matches ? cur : mcur) === 'cover'
+    ? fwd ? '/#home' : undefined
+    : (wide.matches ? $<HTMLAnchorElement>(fwd ? '.px-hot.next' : '.px-hot.prev', dv[cur]) : $<HTMLAnchorElement>(fwd ? '.mflip a[rel=next]' : '.mflip a[rel=prev]', mv[mcur]))?.href;
 
-// A page that is turning always comes down. What is asked for in the meantime (a step is an arrow, a corner or a
-// swipe) joins it when it goes the same way, and otherwise waits until the leaves lie flat. A step waits behind
-// the steps before it; a link takes the place of whatever was waiting, since it names where to end up.
-type Ask = { fwd: boolean } | { href: string; push: boolean };
+// A page that is turning always comes down. What is asked for in the meantime (a step is an arrow or a corner)
+// joins it when it goes the same way, and otherwise waits until the leaves lie flat. A step waits behind the
+// steps before it; a link takes the place of whatever was waiting, since it names where to end up. `seen` is for
+// a way back that the browser has already shown (a swipe from the edge of the screen).
+type Ask = { fwd: boolean } | { href: string; push: boolean; seen?: boolean };
 let asks: Ask[] = [], busy = false;
 function step(fwd: boolean) {
   asks.push({ fwd });
   next();
 }
-function link(href: string, push = true) {
-  asks = [{ href, push }];
+function link(href: string, push = true, seen = false) {
+  asks = [{ href, push, seen }];
   next();
 }
 async function next() {
   const a = asks[0];
-  if (busy || drag || !a) return;
+  if (busy || drag || hand?.on || glide || !a) return;
   busy = true;
   try {
-    // the first step from the cover opens the book (on a phone the cover and 序 are one page: it is the way down to 序)
-    const h = !('fwd' in a) ? a.href : a.fwd && (wide.matches ? cur === 'cover' : mcur === 'home' && scrollY < 200) ? '/#home' : corner(a.fwd);
+    const h = 'fwd' in a ? corner(a.fwd) : a.href;
     const u = h && new URL(h, location.href);
     // a step is often one of several: the pages after it are fetched along with it
     if ('fwd' in a) all();
     // a page that does not come is left to the browser
     const t = u ? await load(u.pathname).then(() => where(u), () => void (location.href = u.href)) : undefined;
-    const w = t && (await way(t));
+    const w = t && !('seen' in a && a.seen) ? await way(t) : undefined;
     if (asks[0] === a) {
       if (turn && t && t.id !== cur && turn.fwd !== w?.fwd) return; // the last leaf to come down asks again
       asks.shift();
@@ -301,7 +319,7 @@ D.addEventListener('click', (e) => {
     if (a.origin !== location.origin || a.target) return;
     e.preventDefault();
     // a corner pressed again before its page has lifted is another step, not the same one
-    (busy || turn) && a.matches('.px-hot,.mflip a') ? step(a.matches('.next,[rel=next]')) : link(a.href);
+    (busy || turn || glide) && a.matches('.px-hot,.mflip a') ? step(a.matches('.next,[rel=next]')) : link(a.href);
   } else if (t.closest('.page.cover')) link('/#home');
   // while a page turns, the view it turns to is hidden and cannot be pressed, but its corners are where they will be
   else if ((busy || turn) && wide.matches) {
@@ -310,7 +328,7 @@ D.addEventListener('click', (e) => {
     else if (at('.px-hot.prev')) step(false);
   }
 });
-addEventListener('popstate', () => link(location.href, false));
+addEventListener('popstate', (e) => link(location.href, false, (e as any).hasUAVisualTransition));
 addEventListener('keydown', (e) => {
   if (e.altKey || e.ctrlKey || e.metaKey || (e.target as Element).closest?.('input,:popover-open')) return;
   if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
@@ -320,16 +338,107 @@ addEventListener('keydown', (e) => {
   }
 });
 
-// a sideways swipe on a phone
-let sx: number | null = null, sy = 0;
-ph.addEventListener('pointerdown', (e) => ((sx = e.clientX), (sy = e.clientY)));
-ph.addEventListener('pointercancel', () => (sx = null));
-ph.addEventListener('pointerup', (e) => {
-  if (sx === null) return;
-  const dx = e.clientX - sx, dy = e.clientY - sy;
-  sx = null;
-  if (Math.abs(dx) > 56 && Math.abs(dx) > 2 * Math.abs(dy)) step(dx < 0);
+// ── a phone: the finger carries the page ──
+// A page moves with the finger, and the one beside it in the row comes along. Let go past two fifths of the way,
+// or flicked, it goes on to the next at the speed it had; otherwise it comes back. It can be caught on its way, and
+// flicked on from there. Past the first and the last page there is nothing, and the page gives only a little.
+type Hand = { id: number; x: number; y: number; o: number; on: boolean; moved: boolean; v: number; lx: number; lt: number };
+let hand: Hand | undefined, glide: Animation[] | undefined;
+let off = 0; // how far the open page is from its place, in px
+let row: Record<number, Place> = {}; // the pages beside it: -1 is the one before, 1 the one after
+const each = (fn: (id: string, x: number) => void) => (fn(mcur, 0), Object.entries(row).forEach(([k, t]) => fn(t.mid, +k * mbox.clientWidth)));
+function put(o: number) {
+  off = o;
+  each((id, x) => (mv[id].style.transform = `translateX(${x + o}px)`));
+}
+function grab(h: Hand) {
+  h.on = true;
+  H.dataset.drag = '1';
+  getSelection()?.removeAllRanges();
+  mbox.classList.add('pan');
+  // a page that a swipe has just left is still there; the others are where the corners lead
+  for (const k of [-1, 1]) {
+    const to = corner(k > 0), t = to ? where(new URL(to, location.href)) : undefined;
+    if (!row[k] && t) lay((row[k] = t).mid);
+  }
+  put(off);
+}
+/** The open page goes to its place, starting at `v` px per ms. */
+function settle(v: number) {
+  const dur = still.matches || !off ? 0 : Math.max(160, Math.min(340, (2.84 * Math.abs(off)) / Math.max(v, 0.01)));
+  const all: Animation[] = (glide = []);
+  each((id, x) => all.push(mv[id].animate([x + off, x].map((x) => ({ transform: `translateX(${x}px)` })), { duration: dur, easing: 'cubic-bezier(.215,.61,.355,1)', fill: 'both' })));
+  Promise.all(all.map((a) => a.finished)).then(
+    () => {
+      all.forEach((a) => a.cancel());
+      glide = undefined;
+      off = 0;
+      row = {};
+      alone();
+      next();
+    },
+    () => {}, // caught
+  );
+}
+ph.addEventListener('pointerdown', (e) => {
+  if (hand || e.button || !e.isPrimary || (visualViewport?.scale ?? 1) > 1.05 || (e.target as Element).closest('input')) return;
+  const h = (hand = { id: e.pointerId, x: e.clientX, y: e.clientY, o: 0, on: false, moved: false, v: 0, lx: e.clientX, lt: performance.now() });
+  if (!glide) return;
+  off = h.o = new DOMMatrix(getComputedStyle(mv[mcur]).transform).m41;
+  glide.forEach((a) => a.cancel());
+  glide = undefined;
+  grab(h);
 });
+addEventListener('pointermove', (e) => {
+  const h = hand;
+  if (!h || e.pointerId !== h.id) return;
+  const dx = e.clientX - h.x, dy = e.clientY - h.y;
+  if (!h.on) {
+    if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return;
+    if (Math.abs(dy) >= Math.abs(dx)) return void (hand = undefined); // up or down is the browser's
+    if (busy) return;
+    // the page starts from under the finger, not from where the finger came down
+    h.x = h.lx = e.clientX;
+    h.lt = performance.now();
+    return grab(h);
+  }
+  const now = performance.now(), w = mbox.clientWidth, o = h.o + dx;
+  h.moved ||= Math.abs(dx) > 8;
+  h.v = h.v * 0.4 + (0.6 * (e.clientX - h.lx)) / Math.max(1, now - h.lt);
+  h.lx = e.clientX;
+  h.lt = now;
+  put(row[o > 0 ? -1 : 1] ? Math.max(-w, Math.min(w, o)) : (o * w) / (2 * w + 2.5 * Math.abs(o)));
+});
+function drop(e: PointerEvent, cancel: boolean) {
+  const h = hand;
+  if (!h || e.pointerId !== h.id) return;
+  hand = undefined;
+  const dx = e.clientX - h.x;
+  if (!h.on) return void (!cancel && busy && Math.abs(dx) > 56 && step(dx < 0)); // pages were still passing: it comes after them
+  delete H.dataset.drag;
+  if (h.moved) {
+    ate = true;
+    setTimeout(() => (ate = false));
+  }
+  const w = mbox.clientWidth, v = performance.now() - h.lt > 90 ? 0 : h.v, flick = Math.abs(v) > 0.3;
+  // which page it goes to: a flick counts from the open one, and one against the way the finger went takes the page back
+  const k = cancel || !h.moved ? 0 : flick ? (v * dx > 0 ? -Math.sign(v) : 0) : Math.abs(off) > w * 0.4 ? -Math.sign(off) : 0, t = row[k];
+  if (t) {
+    const left = { ...where(new URL(location.href))!, mid: mcur }, y = scrollY, ys = { ...laid }, was = Object.entries(row);
+    alone();
+    arrive(t, true);
+    scrollTo(0, 0);
+    row = { [-k]: left };
+    lay(left.mid, y);
+    // one that was still on its way out goes on
+    for (const [i, p] of was) if (+i === -k) lay((row[-2 * k] = p).mid, ys[p.mid]);
+    off += k * w;
+  } else if (k && corner(k > 0)) asks.push({ fwd: k > 0 }); // the page has not come yet: it is gone to as by a tap
+  put(off);
+  settle(-v * Math.sign(off));
+}
+addEventListener('pointerup', (e) => drop(e, false));
+addEventListener('pointercancel', (e) => drop(e, true));
 
 // ── a desk: dragging a page across ──
 // Pressing the outer edge of a page, or a bottom corner, and moving starts the same turn as a click, held.
@@ -343,7 +452,7 @@ function zone(e: PointerEvent) {
   const right = pg.matches('.recto,.cover'), left = pg.matches('.verso');
   const fwd = right && (x > LW - EDGE || (y < 64 && x > LW - 176)), back = left && (x < EDGE || (y < 64 && x < 176));
   if (!fwd && !back) return null;
-  const href = pg.matches('.cover') ? '/#home' : corner(fwd);
+  const href = corner(fwd);
   const t = href && where(new URL(href, location.href));
   if (!t || !dv[t.id]) return null;
   const b = box.getBoundingClientRect(), mid = b.left + b.width / 2, fold = right ? r.left : r.right;
@@ -379,7 +488,7 @@ function frame() {
   drag = null;
   delete H.dataset.drag;
   if (d.end) {
-    mshow(d.c.t.m.m);
+    mshow(d.c.t.mid);
     mark(d.c.t.m);
     history.pushState(0, '', d.c.t.u.pathname + d.c.t.u.hash);
   } else show(d.from); // laid back down
@@ -431,7 +540,7 @@ addEventListener('pointermove', (e) => {
 });
 addEventListener('pointerup', () => release(false));
 addEventListener('pointercancel', () => release(true));
-addEventListener('dragstart', (e) => (cand || drag) && e.preventDefault());
+addEventListener('dragstart', (e) => (cand || drag || hand) && e.preventDefault());
 
 // ── the contact card: the address is kept enciphered, and the right word is its key (as on the site before) ──
 D.addEventListener('submit', async (e) => {
@@ -458,13 +567,14 @@ D.addEventListener('submit', async (e) => {
 // ── start ──
 take(D, location.pathname);
 cur = $('.px-view.px-on', dk)!.dataset.v!;
-mcur = $('.px-mview', ph)!.dataset.v!;
+mcur = $('.px-mview.px-on', ph)!.dataset.v!;
 // the address can name the book lying open, or a later spread of a chapter that has grown
-const at = where(new URL(location.href))!.id;
-if (at !== cur) show(at);
+const at = where(new URL(location.href))!;
+if (at.id !== cur) show(at.id);
+if (at.mid !== mcur) mshow(at.mid);
 H.classList.remove('open');
 // the neighbours are fetched when the browser is idle, the rest of the book at the first step or when a hand nears the melody or a link
-const near = () => [true, false].forEach((f) => corner(f) && load(new URL(corner(f)!).pathname).catch(() => {}));
+const near = () => [true, false].forEach((f) => corner(f) && load(new URL(corner(f)!, location.href).pathname).catch(() => {}));
 if (!thrifty) {
   (window.requestIdleCallback ?? setTimeout)(near);
   D.addEventListener('pointerover', (e) => (e.target as Element).closest('.strip,.cv-songs') && all());

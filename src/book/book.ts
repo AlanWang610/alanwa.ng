@@ -301,7 +301,8 @@ export interface Book {
   phone: (key: ChapterKey) => Block[];
   /** the page whose print shows through a phone page */
   behind: (key: ChapterKey | 'project') => ChapterKey | null;
-  folios: (key: ChapterKey) => string;
+  /** a chapter's page number on a phone, where every chapter is one page */
+  mfolio: (key: ChapterKey) => string;
   neighbours: (key: ChapterKey) => { prev: Cue | null; next: Cue | null };
   projectSpread: (p: ProjectEntry, index: number) => Spread;
   /** the running order, for the page-turning script: [view, address] on a desk and on a phone */
@@ -451,7 +452,7 @@ export function impose(projects: ProjectEntry[]): Book {
   const lastProjects = own('projects').slice(-1)[0];
   return {
     order: [['cover', '/'], ...spreads.map((s) => [viewId(s), address(s)])],
-    morder: CHAPTERS.map((c) => [c.key, c.url]),
+    morder: [['cover', '/'], ...CHAPTERS.map((c) => [c.key, c.key === 'home' ? HOME_OPEN : c.url])],
     projectsAt: viewId(spreads.find((s) => s.verso === lastProjects || s.recto === lastProjects)!),
     pages,
     spreads,
@@ -465,11 +466,7 @@ export function impose(projects: ProjectEntry[]): Book {
       const i = order.indexOf(key);
       return i === 0 ? order[1] : order[i - 1];
     },
-    folios: (key) => {
-      const f = own(key).map((p) => p.folio);
-      if (f[0].startsWith('·') && f.length > 1) return `· ${f[0].replace(/[· ]/g, '')}–${f[f.length - 1].replace(/[· ]/g, '')} ·`;
-      return f[0];
-    },
+    mfolio: (key) => `· ${order.indexOf(key) + 1} ·`,
     neighbours: (key) => {
       const i = order.indexOf(key);
       const prev = i === 0 ? { label: '封面', href: '/' } : { label: chapter(order[i - 1]).title, href: i === 1 ? HOME_OPEN : chapter(order[i - 1]).url };

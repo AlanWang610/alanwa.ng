@@ -35,7 +35,7 @@ const projects = CHAPTERS.find((c) => c.key === 'projects')!;
       <div class="lostline"><Fragment set:html={LOST} /></div>
       <p class="verse lost" lang="en">{LOST_LINE}</p>
       <p class="lost-links"><a href={HOME_OPEN}>首頁 Home</a> ・ <a href={projects.url}>專案 Projects</a></p>
-      <div class="mflip"><span></span><b>· 404 ·</b><a href="/" lang="zh-Hant">封面<i class="tri"></i></a></div>
+      <div class="mflip"><span></span><b>· 404 ·</b><a href="/" rel="next" lang="zh-Hant">封面<i class="tri"></i></a></div>
       <i class="ear"></i><i class="inkfade"></i><i class="photolay"></i>
     </section>
   </Fragment>
