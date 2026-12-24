@@ -5,7 +5,7 @@
 // Nothing here is a framework: it is the one script of the site.
 
 type Meta = { title: string; here: string; views: string[]; m: string };
-type Turn = { anims: Animation[]; TT: number; end: () => void };
+type Turn = { anims: Animation[]; fwd: boolean; dur: number; add: (path: string[]) => void; start: (at: number) => void; end: () => void };
 type Place = { u: URL; m: Meta; id: string; open: boolean };
 
 const D = document, H = D.documentElement;
@@ -40,6 +40,7 @@ const load = (path: string) =>
     ? Promise.resolve()
     : fetch(path).then((r) => (r.ok ? r.text() : Promise.reject())).then((t) => take(new DOMParser().parseFromString(t, 'text/html'), path)));
 loads[location.pathname] = Promise.resolve();
+const thrifty = (navigator as any).connection?.saveData, all = () => thrifty || MORDER.forEach((o) => load(o[1]).catch(() => {}));
 
 /** Which views an address means. */
 function where(u: URL): Place | undefined {
@@ -81,7 +82,7 @@ function mark(m: Meta) {
 }
 
 // ── a desk: real leaves ──
-const LW = 520, PD = 2600;
+const LW = 520, PD = 2600, GAP = 144; // the leaf's width and how far off the eye is, in px; from one leaf's lifting to the next one's, in ms
 const ez = (t: number) => 0.5 - 0.5 * Math.cos(Math.PI * t ** 0.9);
 const clamp = (v: number) => Math.max(0, Math.min(1, v));
 const mk = (cls: string, par?: Element) => {
@@ -96,66 +97,75 @@ const pages = (id: string) => ({ l: $('.page.verso', dv[id]), r: $('.page.recto,
 // The two pages that stay lie underneath; every leaf between the old view and the new one is there with a
 // face on either side, and turns through 180° about the fold in one sweep. A lifted leaf throws a shadow on
 // the side it leaves and on the side it comes down on. The cover is a leaf too, and the book moves over as
-// it opens or shuts. `linear` is for a drag: the pointer sets the angle.
+// it opens or shuts. More leaves can be added while the first are in the air: all of them take the same time,
+// and none lifts sooner than GAP after the one before it. `linear` is for a drag: the pointer sets the angle.
 function build(path: string[], fwd: boolean, linear?: boolean): Turn {
-  const n = path.length - 1, sg = fwd ? -1 : 1, dur = linear ? 1000 : n === 1 ? 860 : 720, gap = n === 1 ? 0 : dur * 0.2, TT = (n - 1) * gap + dur;
-  const anims: Animation[] = [], P = path.map(pages), tn = mk('tn'), book = mk('tn-book', tn);
-  const A = (el: Element, prop: string, fn: (t: number) => string | number) => {
-    const K = Math.max(2, Math.round(TT / 34)), kf: Keyframe[] = [];
-    for (let k = 0; k <= K; k++) kf.push({ offset: k / K, [prop]: fn((k / K) * TT) });
-    const an = el.animate(kf, { duration: TT, fill: 'both' });
-    an.pause();
+  const sg = fwd ? -1 : 1, dur = linear ? 1000 : path.length === 2 ? 860 : 720;
+  const anims: Animation[] = [], tn = mk('tn'), book = mk('tn-book', tn);
+  const now = () => D.timeline.currentTime as number, born = now();
+  // the leaves so far; when the last of them lifts, counted from the first; when the first did; the page they uncover
+  let n = 0, at = -GAP, t0: number | undefined, bed: HTMLElement | undefined;
+  // what a leaf moves, by its own angle in degrees
+  const A = (el: Element, prop: string, fn: (a: number) => string | number) => {
+    const K = Math.round(dur / 34), kf: Keyframe[] = [];
+    for (let k = 0; k <= K; k++) kf.push({ offset: k / K, [prop]: fn(180 * (linear ? k / K : ez(k / K))) });
+    const an = el.animate(kf, { duration: dur, delay: at, fill: 'both' });
+    t0 === undefined ? an.pause() : (an.startTime = t0);
     anims.push(an);
   };
-  const phi = (i: number, t: number) => 180 * (linear ? clamp((t - i * gap) / dur) : ez(clamp((t - i * gap) / dur)));
-  const cos = (i: number, t: number) => Math.cos((phi(i, t) * Math.PI) / 180);
-  const shade = (i: number) => (t: number) => (0.27 * Math.sin((phi(i, t) * Math.PI) / 180)).toFixed(3);
+  const cos = (a: number) => Math.cos((a * Math.PI) / 180);
+  const shade = (a: number) => (0.27 * Math.sin((a * Math.PI) / 180)).toFixed(3);
   const cast = (a: number) => (a <= 0 || a >= 90 ? 0 : Math.min(1, a / 14) * (1 - (0.6 * a) / 90)).toFixed(3);
-  const ci = fwd ? (path[0] === 'cover' ? 0 : -1) : path[n] === 'cover' ? n - 1 : -1;
   const shL = mk('tn-shd l', book), shR = mk('tn-shd r', book), gut = mk('tn-gut', book);
-  if (ci >= 0) {
-    const shC = mk('tn-shd c', book);
-    const lf = (t: number) => {
-      const q = phi(ci, t) / 180;
-      return fwd ? clamp((q - 0.6) / 0.3) : clamp(1 - q / 0.4);
-    };
-    A(book, 'transform', (t) => {
-      const q = Math.min(1, phi(ci, t) / 90);
+  const under = (pg: Element | null, x: number) => {
+    if (!pg) return;
+    const e = mk('tn-pg', book);
+    e.style.left = x + 'px';
+    copy(pg, e);
+    return e;
+  };
+  const cover = () => {
+    const shC = mk('tn-shd c', book), lf = (a: number) => (fwd ? clamp((a / 180 - 0.6) / 0.3) : clamp(1 - a / 72));
+    A(book, 'transform', (a) => {
+      const q = Math.min(1, a / 90);
       return `translateX(${(-260 * (fwd ? 1 - q : q)).toFixed(2)}px)`;
     });
     for (const s of [shL, gut, shR]) A(s, 'opacity', lf);
-    A(shC, 'opacity', (t) => 1 - lf(t));
-  }
-  const under = (pg: Element | null, x: number) => {
-    if (pg) {
-      const e = mk('tn-pg', book);
-      e.style.left = x + 'px';
-      copy(pg, e);
+    A(shC, 'opacity', (a) => 1 - lf(a));
+  };
+  const add = (path: string[]) => {
+    const P = path.map(pages), z = P.length - 1;
+    // the page uncovered so far is the face of the first leaf that is added
+    bed?.remove();
+    bed = under(fwd ? P[z].r : P[z].l, fwd ? LW : 0);
+    for (let i = 0; i < z; i++, n++) {
+      // one asked for later than that takes as long to lift as the first did, so that steady taps turn steadily
+      at = Math.max(at + GAP, t0 === undefined ? 0 : now() - born);
+      if (path[fwd ? i : i + 1] === 'cover') cover();
+      // the side that shows first, and the side that shows once the leaf is over
+      const pa = fwd ? P[i].r : P[i].l, pb = fwd ? P[i + 1].l : P[i + 1].r;
+      const zA = 100 - 2 * n, zB = 200 + 2 * n;
+      const cA = mk('tn-cast ' + (fwd ? 'r' : 'l'), book), cB = mk('tn-cast ' + (fwd ? 'l' : 'r'), book);
+      cA.style.zIndex = zA - 1 + '';
+      cB.style.zIndex = zB - 1 + '';
+      A(cA, 'transform', (a) => `scaleX(${Math.max(0.001, cos(a) * 1.07).toFixed(4)})`);
+      A(cA, 'opacity', cast);
+      A(cB, 'transform', (a) => `scaleX(${Math.max(0.001, -cos(a) * 1.07).toFixed(4)})`);
+      A(cB, 'opacity', (a) => cast(180 - a));
+      const fa = mk('tn-f', book), fb = mk('tn-f', book);
+      fa.style.cssText = `left:${fwd ? LW : 0}px;z-index:${zA};transform-origin:${fwd ? 0 : 100}% 50%`;
+      fb.style.cssText = `left:${fwd ? 0 : LW}px;z-index:${zB};transform-origin:${fwd ? 100 : 0}% 50%`;
+      copy(pa, fa);
+      copy(pb, fb);
+      A(fa, 'transform', (a) => `perspective(${PD}px) rotateY(${(sg * a).toFixed(3)}deg)`);
+      A(fb, 'transform', (a) => `perspective(${PD}px) rotateY(${(sg * (a - 180)).toFixed(3)}deg)`);
+      A(mk('tn-sh', fa), 'opacity', shade);
+      A(mk('tn-sh', fb), 'opacity', shade);
     }
   };
-  under(fwd ? P[0].l : P[n].l, 0);
-  under(fwd ? P[n].r : P[0].r, LW);
-  for (let i = 0; i < n; i++) {
-    // the side that shows first, and the side that shows once the leaf is over
-    const pa = fwd ? P[i].r : P[i].l, pb = fwd ? P[i + 1].l : P[i + 1].r;
-    const zA = 100 - 2 * i, zB = 200 + 2 * i;
-    const cA = mk('tn-cast ' + (fwd ? 'r' : 'l'), book), cB = mk('tn-cast ' + (fwd ? 'l' : 'r'), book);
-    cA.style.zIndex = zA - 1 + '';
-    cB.style.zIndex = zB - 1 + '';
-    A(cA, 'transform', (t) => `scaleX(${Math.max(0.001, cos(i, t) * 1.07).toFixed(4)})`);
-    A(cA, 'opacity', (t) => cast(phi(i, t)));
-    A(cB, 'transform', (t) => `scaleX(${Math.max(0.001, -cos(i, t) * 1.07).toFixed(4)})`);
-    A(cB, 'opacity', (t) => cast(180 - phi(i, t)));
-    const fa = mk('tn-f', book), fb = mk('tn-f', book);
-    fa.style.cssText = `left:${fwd ? LW : 0}px;z-index:${zA};transform-origin:${fwd ? 0 : 100}% 50%`;
-    fb.style.cssText = `left:${fwd ? 0 : LW}px;z-index:${zB};transform-origin:${fwd ? 100 : 0}% 50%`;
-    copy(pa, fa);
-    copy(pb, fb);
-    A(fa, 'transform', (t) => `perspective(${PD}px) rotateY(${(sg * phi(i, t)).toFixed(3)}deg)`);
-    A(fb, 'transform', (t) => `perspective(${PD}px) rotateY(${(sg * (phi(i, t) - 180)).toFixed(3)}deg)`);
-    A(mk('tn-sh', fa), 'opacity', shade(i));
-    A(mk('tn-sh', fb), 'opacity', shade(i));
-  }
+  const first = pages(path[0]);
+  under(fwd ? first.l : first.r, fwd ? 0 : LW);
+  add(path);
   mk('staple s1', book);
   mk('staple s2', book);
   tn.inert = true;
@@ -163,7 +173,13 @@ function build(path: string[], fwd: boolean, linear?: boolean): Turn {
   box.classList.add('tn-on');
   return {
     anims,
-    TT,
+    fwd,
+    dur,
+    add,
+    start(at) {
+      t0 = at;
+      for (const a of anims) a.startTime ??= at;
+    },
     end() {
       anims.forEach((a) => a.cancel());
       tn.remove();
@@ -171,18 +187,23 @@ function build(path: string[], fwd: boolean, linear?: boolean): Turn {
     },
   };
 }
-/** Turns the leaves, and is done when they lie flat. */
-const leaf = (path: string[], fwd: boolean) =>
-  new Promise<void>((done) => {
-    const t = build(path, fwd);
-    // two frames for the copies to be painted before anything moves
-    requestAnimationFrame(() =>
-      requestAnimationFrame(() => {
-        t.anims.forEach((a) => a.play());
-        Promise.all(t.anims.map((a) => a.finished)).then(() => (t.end(), done()));
-      }),
-    );
-  });
+let turn: Turn | undefined;
+/** Turns the leaves, or adds them to the ones that are turning the same way. */
+async function leaf(path: string[], fwd: boolean) {
+  if (turn) return turn.add(path);
+  const t = (turn = build(path, fwd));
+  // two frames for the copies to be painted before anything moves
+  for (let i = 0; i < 2; i++) await new Promise(requestAnimationFrame);
+  t.anims.forEach((a) => a.play());
+  t.start((await t.anims[0].ready).startTime as number);
+  for (let n = 0; n < t.anims.length; ) {
+    n = t.anims.length;
+    await Promise.all(t.anims.map((a) => a.finished));
+  }
+  t.end();
+  turn = undefined;
+  next();
+}
 
 // ── a phone: the pages between pass in a row ──
 async function pan(path: string[], fwd: boolean, top: () => number) {
@@ -210,40 +231,33 @@ async function pan(path: string[], fwd: boolean, top: () => number) {
 const stripTop = (id: string) => () => $('.strip', mv[id])!.offsetTop;
 
 // ── going somewhere ──
-/** Goes to a place, and is done when the pages lie still. `trail` is what the browser's history gets. */
-async function go(t: Place, trail: Place[]) {
-  const desk = wide.matches, move = !still.matches && !!box.animate;
-  const from = cur, mfrom = mcur, a = posIn(ORDER, dv, from), b = posIn(ORDER, dv, t.id), ma = posIn(MORDER, mv, mfrom), mb = posIn(MORDER, mv, t.m.m);
+/** The leaves (on a phone, the pages) from the view that is open to a place, and which way they go. */
+async function way(t: Place) {
+  const [order, set, from, to] = wide.matches ? [ORDER, dv, cur, t.id] : [MORDER, mv, mcur, t.m.m];
+  const a = posIn(order, set, from), b = posIn(order, set, to);
+  if (still.matches || !box.animate || from === to || a !== a || b !== b) return;
+  return { path: await pathTo(order, set, from, to), fwd: b > a };
+}
+/** Goes to a place. On a phone it is done when the pages lie still; on a desk the leaves are on their way. */
+async function go(t: Place, w: Awaited<ReturnType<typeof way>>, push: boolean) {
+  const desk = wide.matches, same = t.m.m === mcur;
   let moving: Promise<void> | undefined;
-  if (desk && move && t.id !== from && a === a && b === b) {
-    const path = await pathTo(ORDER, dv, from, t.id);
-    show(t.id);
-    moving = leaf(path, b > a);
-  } else show(t.id);
-  if (!desk && move && t.m.m !== mfrom && ma === ma && mb === mb) {
-    const path = await pathTo(MORDER, mv, mfrom, t.m.m);
-    mshow(t.m.m);
-    moving = pan(path, mb > ma, t.open ? stripTop(t.m.m) : () => 0);
-  } else {
-    const same = t.m.m === mfrom;
-    mshow(t.m.m);
-    if (!desk) scrollTo({ top: t.open ? stripTop(t.m.m)() : 0, behavior: same && move ? 'smooth' : 'auto' });
-  }
-  for (const p of trail) {
-    mark(p.m);
-    history.pushState(0, '', p.u.pathname + p.u.hash);
-  }
+  show(t.id);
+  mshow(t.m.m);
+  if (w) moving = desk ? void leaf(w.path, w.fwd) : pan(w.path, w.fwd, t.open ? stripTop(t.m.m) : () => 0);
+  else if (!desk) scrollTo({ top: t.open ? stripTop(t.m.m)() : 0, behavior: same && !still.matches ? 'smooth' : 'auto' });
   mark(t.m);
+  if (push) history.pushState(0, '', t.u.pathname + t.u.hash);
   await moving;
 }
 
-// the corners of the view that is open, or of another
-const corner = (fwd: boolean, id = wide.matches ? cur : mcur) =>
-  (wide.matches ? $<HTMLAnchorElement>(fwd ? '.px-hot.next' : '.px-hot.prev', dv[id]) : $<HTMLAnchorElement>(fwd ? '.mflip a[rel=next]' : '.mflip a[rel=prev]', mv[id]))?.href;
+// the corners of the view that is open
+const corner = (fwd: boolean) =>
+  (wide.matches ? $<HTMLAnchorElement>(fwd ? '.px-hot.next' : '.px-hot.prev', dv[cur]) : $<HTMLAnchorElement>(fwd ? '.mflip a[rel=next]' : '.mflip a[rel=prev]', mv[mcur]))?.href;
 
-// A page that is turning always comes down. What is asked for in the meantime waits: a step (an arrow, a corner,
-// a swipe) behind the steps before it, and the steps that wait for each other in one direction turn as one riffle;
-// a link instead of whatever was waiting, since it names where to end up.
+// A page that is turning always comes down. What is asked for in the meantime (a step is an arrow, a corner or a
+// swipe) joins it when it goes the same way, and otherwise waits until the leaves lie flat. A step waits behind
+// the steps before it; a link takes the place of whatever was waiting, since it names where to end up.
 type Ask = { fwd: boolean } | { href: string; push: boolean };
 let asks: Ask[] = [], busy = false;
 function step(fwd: boolean) {
@@ -255,35 +269,23 @@ function link(href: string, push = true) {
   next();
 }
 async function next() {
-  if (busy || drag) return;
-  const a = asks.shift();
-  if (!a) return;
+  const a = asks[0];
+  if (busy || drag || !a) return;
   busy = true;
-  const trail: Place[] = [], reach = async (href: string) => {
-    const u = new URL(href, location.href);
-    try {
-      await load(u.pathname);
-    } catch {
-      // a page that does not come is left to the browser
-      if (!trail.length) location.href = u.href;
-      return;
-    }
-    trail.push(where(u)!);
-    return trail.at(-1)!;
-  };
-  if ('fwd' in a) {
-    const like = asks.findIndex((o) => !('fwd' in o) || o.fwd !== a.fwd), n = 1 + asks.splice(0, like < 0 ? asks.length : like).length;
-    let id = wide.matches ? cur : mcur;
-    for (let i = 0; i < n; i++) {
-      // the first step from the cover opens the book (on a phone the cover and 序 are one page: it is the way down to 序)
-      const h = a.fwd && (wide.matches ? id === 'cover' : !i && id === 'home' && scrollY < 200) ? '/#home' : corner(a.fwd, id);
-      const t = h && (await reach(h));
-      if (!t) break;
-      id = wide.matches ? t.id : t.m.m;
-    }
-  } else await reach(a.href);
   try {
-    if (trail.length) await go(trail.at(-1)!, 'push' in a && !a.push ? [] : trail);
+    // the first step from the cover opens the book (on a phone the cover and 序 are one page: it is the way down to 序)
+    const h = !('fwd' in a) ? a.href : a.fwd && (wide.matches ? cur === 'cover' : mcur === 'home' && scrollY < 200) ? '/#home' : corner(a.fwd);
+    const u = h && new URL(h, location.href);
+    // a step is often one of several: the pages after it are fetched along with it
+    if ('fwd' in a) all();
+    // a page that does not come is left to the browser
+    const t = u ? await load(u.pathname).then(() => where(u), () => void (location.href = u.href)) : undefined;
+    const w = t && (await way(t));
+    if (asks[0] === a) {
+      if (turn && t && t.id !== cur && turn.fwd !== w?.fwd) return; // the last leaf to come down asks again
+      asks.shift();
+      if (t) await go(t, w, !('push' in a) || a.push);
+    }
   } finally {
     busy = false;
   }
@@ -299,10 +301,10 @@ D.addEventListener('click', (e) => {
     if (a.origin !== location.origin || a.target) return;
     e.preventDefault();
     // a corner pressed again before its page has lifted is another step, not the same one
-    busy && a.matches('.px-hot,.mflip a') ? step(a.matches('.next,[rel=next]')) : link(a.href);
+    (busy || turn) && a.matches('.px-hot,.mflip a') ? step(a.matches('.next,[rel=next]')) : link(a.href);
   } else if (t.closest('.page.cover')) link('/#home');
   // while a page turns, the view it turns to is hidden and cannot be pressed, but its corners are where they will be
-  else if (busy && wide.matches) {
+  else if ((busy || turn) && wide.matches) {
     const at = (q: string) => [...dv[cur].querySelectorAll(q)].some((c) => ((r) => e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom)(c.getBoundingClientRect()));
     if (at('.px-hot.next,.page.cover')) step(true);
     else if (at('.px-hot.prev')) step(false);
@@ -314,7 +316,7 @@ addEventListener('keydown', (e) => {
   if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
     e.preventDefault();
     // a key held down turns one page after another, and stops when it is let go
-    if (!e.repeat || !(busy || asks.length)) step(e.key === 'ArrowRight');
+    if (!e.repeat || !(busy || turn || asks.length)) step(e.key === 'ArrowRight');
   }
 });
 
@@ -371,7 +373,7 @@ function frame() {
     d.f = d.f0 + (d.end - d.f0) * (1 - (1 - t) ** 3);
     over = t >= 1;
   }
-  d.turn.anims.forEach((a: Animation) => (a.currentTime = d.f * d.turn.TT));
+  d.turn.anims.forEach((a: Animation) => (a.currentTime = d.f * d.turn.dur));
   if (!over) return requestAnimationFrame(frame);
   d.turn.end();
   drag = null;
@@ -397,7 +399,7 @@ function release(cancel: boolean) {
   d.dur = 170 + 360 * Math.abs(d.end - d.f);
 }
 dk.addEventListener('pointerdown', (e) => {
-  if (e.button || drag || busy || still.matches || !box.animate) return;
+  if (e.button || drag || busy || turn || still.matches || !box.animate) return;
   cand = zone(e);
   if (cand && e.pointerType === 'mouse') e.preventDefault(); // no text selection from the handle
 });
@@ -421,7 +423,7 @@ addEventListener('pointermove', (e) => {
   const dx = e.clientX - c.x0, dy = e.clientY - c.y0;
   if (Math.abs(dx) < 6) return;
   cand = null;
-  if (busy || Math.abs(dy) > Math.abs(dx) || c.fwd !== dx < 0) return;
+  if (busy || turn || Math.abs(dy) > Math.abs(dx) || c.fwd !== dx < 0) return;
   H.dataset.drag = '1';
   drag = { c, from: cur, f: 0, target: solve(c, e.clientX), follow: true, vx: 0, lx: e.clientX, lt: performance.now(), turn: build([cur, c.t.id], c.fwd, true) };
   show(c.t.id);
@@ -461,10 +463,9 @@ mcur = $('.px-mview', ph)!.dataset.v!;
 const at = where(new URL(location.href))!.id;
 if (at !== cur) show(at);
 H.classList.remove('open');
-// the neighbours are fetched when the browser is idle, the rest of the book when a hand nears the melody or a link
+// the neighbours are fetched when the browser is idle, the rest of the book at the first step or when a hand nears the melody or a link
 const near = () => [true, false].forEach((f) => corner(f) && load(new URL(corner(f)!).pathname).catch(() => {}));
-const all = () => MORDER.forEach((o) => load(o[1]).catch(() => {}));
-if (!(navigator as any).connection?.saveData) {
+if (!thrifty) {
   (window.requestIdleCallback ?? setTimeout)(near);
   D.addEventListener('pointerover', (e) => (e.target as Element).closest('.strip,.cv-songs') && all());
   D.addEventListener('touchstart', all, { passive: true, once: true });
