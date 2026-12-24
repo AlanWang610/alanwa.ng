@@ -18,11 +18,11 @@ const { blocks, cls = '', folio, folioZh = false, prev, next, behind = null, ctx
 ---
 <section class:list={['page', 'm', cls]}>
   <Blocks blocks={blocks} ctx={ctx} phone own />
-  <div class="mflip">
+  <nav class="mflip" aria-label="Pages">
     {prev ? <a href={prev.href} rel="prev" lang="zh-Hant"><i class="tri l"></i>{prev.label}</a> : <span></span>}
     <b>{folioZh ? <i class="zhf" lang="zh-Hant">{folio}</i> : folio}</b>
     {next ? <a href={next.href} rel="next" lang="zh-Hant">{next.label}<i class="tri"></i></a> : <span></span>}
-  </div>
+  </nav>
   {next && <i class="ear"></i>}
   {prev && <i class="ear l"></i>}
   {behind && (

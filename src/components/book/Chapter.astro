@@ -3,7 +3,6 @@
 import Book from '../../layouts/Book.astro';
 import PhonePage from './PhonePage.astro';
 import Spread from './Spread.astro';
-import Strip from './Strip.astro';
 import { chapter, type ChapterKey } from '../../book/book';
 import { site } from '../../book/site';
 import { DESCRIPTION } from '../../book/text';
@@ -27,7 +26,6 @@ const plate = key === 'photography';
     ))}
   </Fragment>
   <Fragment slot="phone">
-    <Strip phone here={key} />
     <PhonePage blocks={book.phone(key)} cls={plate ? 'plate' : ''} folio={book.mfolio(key)} prev={prev} next={next} behind={back && { blocks: book.phone(back as ChapterKey), cls: back === 'home' ? 'pfx' : '' }} ctx={ctx} />
   </Fragment>
 </Book>

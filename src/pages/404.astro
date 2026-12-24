@@ -1,7 +1,6 @@
 ---
 // 缺頁: a page torn out of the book.
 import Book from '../layouts/Book.astro';
-import Strip from '../components/book/Strip.astro';
 import { CHAPTERS, HOME_OPEN } from '../book/book';
 import { LOST } from '../book/songs';
 import { DESCRIPTION, LOST_LINE } from '../book/text';
@@ -29,7 +28,6 @@ const projects = CHAPTERS.find((c) => c.key === 'projects')!;
     </div>
   </Fragment>
   <Fragment slot="phone">
-    <Strip phone />
     <section class="page m lostm">
       <div class="stamp" lang="zh-Hant">缺頁</div>
       <div class="lostline"><Fragment set:html={LOST} /></div>

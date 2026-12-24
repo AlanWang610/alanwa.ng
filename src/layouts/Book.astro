@@ -69,7 +69,7 @@ const canonical = canonicalPath ? `${siteUrl}${canonicalPath}` : undefined;
       <div class="dir dx mx p-calm p-fin">
         <main class="px-views">
           {cover && <div class="px-view px-mview px-scroll px-on" data-v="cover"><slot name="phone-cover" /></div>}
-          <div class:list={['px-view', 'px-mview', 'px-scroll', { 'px-on': !cover }]} data-v={mview} data-off={moff}><slot name="phone" /></div>
+          <div class:list={['px-view', 'px-mview', 'px-scroll', { 'px-on': !cover }]} data-v={mview} data-off={moff} id={mview === 'home' ? 'home' : undefined}><slot name="phone" /></div>
         </main>
       </div>
     </div>

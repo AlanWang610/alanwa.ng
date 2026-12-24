@@ -4,7 +4,6 @@ import Book from '../layouts/Book.astro';
 import Cover from '../components/book/Cover.astro';
 import PhonePage from '../components/book/PhonePage.astro';
 import Spread from '../components/book/Spread.astro';
-import Strip from '../components/book/Strip.astro';
 import { site } from '../book/site';
 
 const { book, ctx } = await site();
@@ -17,7 +16,6 @@ const { prev, next } = book.neighbours('home');
   </Fragment>
   <Cover phone slot="phone-cover" />
   <Fragment slot="phone">
-    <Strip phone here="home" />
     <PhonePage blocks={book.phone('home')} cls="pfx" folio={book.mfolio('home')} prev={prev} next={next} behind={{ blocks: book.phone('workouts') }} ctx={ctx} />
   </Fragment>
 </Book>
