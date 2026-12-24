@@ -6,7 +6,7 @@ import '../styles/book.css';
 import Defs from '../components/book/Defs.astro';
 import Strip from '../components/book/Strip.astro';
 import Light from '../components/book/Light.astro';
-import type { ChapterKey } from '../book/book';
+import { plateNo, type ChapterKey } from '../book/book';
 import type { Ctx } from '../book/photos';
 import { site } from '../book/site';
 // the four faces that set most of a page are fetched at once, not when the stylesheet asks
@@ -74,7 +74,7 @@ const canonical = canonicalPath ? `${siteUrl}${canonicalPath}` : undefined;
       </div>
     </div>
     {lightbox && ctx && Object.values(ctx.photos).map((p) => (
-      <div class="plate-full" popover id={p.id}><button type="button" popovertarget={p.id} popovertargetaction="hide" aria-label="Close"><img src={p.full} alt="" width={p.width} height={p.height} style={`--r:${(p.width / p.height).toFixed(4)}`} loading="lazy" decoding="async" /></button></div>
+      <div class="plate-full" popover id={p.id}><button type="button" popovertarget={p.id} popovertargetaction="hide" aria-label="Close"><img src={p.full} alt="" width={p.width} height={p.height} style={`--r:${(p.width / p.height).toFixed(4)};--n:${Math.ceil(p.caption.length / 52)}`} loading="lazy" decoding="async" /><span class="cap"><b lang="zh-Hant">{plateNo(p.n)}</b>{p.caption}</span></button></div>
     ))}
     <script>
       import '../book/turn.ts';

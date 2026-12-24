@@ -122,5 +122,9 @@ button.btn{background:none;color:inherit;cursor:pointer}
 .pl button{display:block;width:100%;padding:0;border:0;background:none;cursor:zoom-in}
 .plate-full{max-width:none;max-height:none;padding:0;border:0;background:none;overflow:visible}
 .plate-full::backdrop{background:rgba(26,24,20,.9)}
-.plate-full button{display:block;padding:0;border:0;background:none;cursor:zoom-out}
-.plate-full img{display:block;width:min(94vw,calc(94svh*var(--r)));height:auto}
+.plate-full button{display:block;padding:0;text-align:left;border:0;background:none;cursor:zoom-out}
+/* the photograph leaves room under it for its caption, --n lines of it at the most */
+.plate-full img{display:block;width:min(94vw,calc((95svh - 12px - 22px*var(--n))*var(--r)));height:auto}
+.plate-full .cap{display:block;width:0;min-width:100%;padding-top:10px;font:400 15px/22px "Courier Prime","TW-Kai","Courier New",Courier,"Kaiti TC","BiauKai","DFKai-SB",serif;letter-spacing:-.02em;color:var(--paper)}
+.plate-full .cap b{font:500 13px/1 var(--hei);letter-spacing:.1em;margin-right:10px}
+@media (max-height:500px){.plate-full .cap{font-size:12px}.plate-full .cap b{font-size:11px}} /* a phone on its side */
