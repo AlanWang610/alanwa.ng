@@ -5,7 +5,6 @@ import PhonePage from './PhonePage.astro';
 import Spread from './Spread.astro';
 import { chapter, type ChapterKey } from '../../book/book';
 import { site } from '../../book/site';
-import { DESCRIPTION } from '../../book/text';
 import type { SongKey } from '../../book/songs';
 
 interface Props {
@@ -19,7 +18,7 @@ const { prev, next } = book.neighbours(key);
 const back = book.behind(key);
 const plate = key === 'photography';
 ---
-<Book title={c.en} description={DESCRIPTION[key]} canonicalPath={c.url} here={key} mview={key} ctx={ctx} lightbox={plate}>
+<Book title={c.en} canonicalPath={c.url} here={key} mview={key} ctx={ctx} lightbox={plate}>
   <Fragment slot="desk">
     {spreads.map((s, i) => (
       <div class:list={['px-view', { 'px-on': i === 0 }]} data-v={s.id}><Spread spread={s} book={book} ctx={ctx} own={key} /></div>

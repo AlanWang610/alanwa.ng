@@ -3,7 +3,7 @@
 import Book from '../layouts/Book.astro';
 import { CHAPTERS, HOME_OPEN } from '../book/book';
 import { LOST } from '../book/songs';
-import { DESCRIPTION, LOST_LINE } from '../book/text';
+import { LOST_LINE } from '../book/text';
 
 // the torn edge down the left of the page: a point every 8 to 16 px, 3 to 15 px in from the edge (drawn once, kept)
 const TORN = [6.9, 0, 10.8, 8.4, 9.4, 16, 3.7, 26.3, 3.4, 37.9, 3.8, 48.8, 8.1, 56.6, 4.5, 71, 10.5, 80, 9.9, 95.6, 14.7, 106.1, 13.3, 113.6, 4.7, 123.2, 6.7, 131.2, 5.2, 145.6, 10.7, 157.8, 9.6, 168.2, 3.7, 175.7, 11.2, 184.6, 6.8, 195.4, 8.4, 207.7, 12.5, 217.4, 5.9, 230.7, 9.3, 242.9, 11.8, 257.7, 14.8, 267.3, 8, 275.4, 4.8, 289.2, 3.5, 300.6, 12.2, 313.6, 13.5, 325.8, 11.3, 335.6, 10, 347.9, 13.1, 359, 8.7, 374.5, 3.7, 387.5, 10.8, 400.8, 12.9, 416.8, 7.6, 426.3, 3.3, 439.4, 5, 450.5, 3.7, 458.6, 4.6, 472.5, 7.7, 481.7, 4, 496.5, 9.6, 507.6, 12.8, 522.5, 6.3, 537.3, 7.3, 548.1, 14.5, 563, 5.1, 571.4, 5.8, 580.5, 10.1, 591.8, 3, 601.2, 7.4, 612, 14.4, 624.1, 9.2, 637.3, 11.1, 649.8, 13.8, 657.3, 13.5, 671.3, 7.7, 685.5, 4.2, 696.1, 3.7, 708.8, 5.5, 716.4, 7.1, 724.9, 3, 732.4, 4.2, 740];
@@ -12,7 +12,7 @@ for (let i = 0; i < TORN.length; i += 2) pts.push(`${TORN[i]}px ${TORN[i + 1]}px
 const clip = `clip-path:polygon(${pts.join(',')},520px 740px,520px 0)`;
 const projects = CHAPTERS.find((c) => c.key === 'projects')!;
 ---
-<Book title="404" description={DESCRIPTION.lost} at="lost" mview="lost">
+<Book title="404" at="lost" mview="lost">
   <Fragment slot="desk">
     <div class="px-view px-on" data-v="lost">
       <div class="tornwrap">

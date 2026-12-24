@@ -15,13 +15,6 @@ export const INTRO: Record<SongKey, string> = {
   reading: '',
 };
 
-/** Meta descriptions, as they were. A page without one carries none. */
-export const DESCRIPTION: Partial<Record<SongKey | 'lost', string>> = {
-  teaching:
-    'I believe that if learning should be active, effective teaching that recreates and facilitates discovery in a group setting is more effective than teaching that optimizes for coverage.',
-  lost: 'Page not found.',
-};
-
 export const CONTACT = {
   intro: 'Feel free to contact me at the email below!',
   prompt: 'Attention is all you',
