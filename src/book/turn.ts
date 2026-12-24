@@ -6,6 +6,7 @@
 
 type Meta = { title: string; here: string; views: string[]; m: string };
 type Turn = { anims: Animation[]; TT: number; end: () => void };
+type Place = { u: URL; m: Meta; id: string; open: boolean };
 
 const D = document, H = D.documentElement;
 const $ = <T extends HTMLElement = HTMLElement>(sel: string, el: ParentNode = D) => el.querySelector<T>(sel);
@@ -16,7 +17,7 @@ const ORDER: string[][] = JSON.parse(dk.dataset.book!), MORDER: string[][] = JSO
 
 const metas: Record<string, Meta> = {}, dv: Record<string, HTMLElement> = {}, mv: Record<string, HTMLElement> = {};
 const loads: Record<string, Promise<void>> = {};
-let cur = '', mcur = '', turning: Turn | null = null, panning: (() => void) | null = null, drag: any = null;
+let cur = '', mcur = '', drag: any = null;
 
 // ── the pages of the book, as they arrive ──
 function take(doc: Document, path: string) {
@@ -41,7 +42,7 @@ const load = (path: string) =>
 loads[location.pathname] = Promise.resolve();
 
 /** Which views an address means. */
-function where(u: URL) {
+function where(u: URL): Place | undefined {
   const m = metas[u.pathname], h = u.hash.slice(1);
   if (!m) return;
   const home = u.pathname === '/';
@@ -170,22 +171,21 @@ function build(path: string[], fwd: boolean, linear?: boolean): Turn {
     },
   };
 }
-function leaf(path: string[], fwd: boolean) {
-  turning?.end();
-  const t = (turning = build(path, fwd));
-  // two frames for the copies to be painted before anything moves
-  requestAnimationFrame(() =>
-    requestAnimationFrame(() => {
-      if (turning !== t) return;
-      t.anims.forEach((a) => a.play());
-      Promise.all(t.anims.map((a) => a.finished)).then(() => turning === t && (t.end(), (turning = null)), () => {});
-    }),
-  );
-}
+/** Turns the leaves, and is done when they lie flat. */
+const leaf = (path: string[], fwd: boolean) =>
+  new Promise<void>((done) => {
+    const t = build(path, fwd);
+    // two frames for the copies to be painted before anything moves
+    requestAnimationFrame(() =>
+      requestAnimationFrame(() => {
+        t.anims.forEach((a) => a.play());
+        Promise.all(t.anims.map((a) => a.finished)).then(() => (t.end(), done()));
+      }),
+    );
+  });
 
 // ── a phone: the pages between pass in a row ──
-function pan(path: string[], fwd: boolean, top: () => number) {
-  panning?.();
+async function pan(path: string[], fwd: boolean, top: () => number) {
   const n = path.length - 1, sg = fwd ? 1 : -1, els = path.map((id) => mv[id]), TT = 340 + (n - 1) * 150, y = scrollY;
   const pos = (t: number) => n * (n > 1 ? ez(t / TT) : 1 - (1 - t / TT) ** 3);
   mbox.style.height = innerHeight + 'px';
@@ -200,59 +200,94 @@ function pan(path: string[], fwd: boolean, top: () => number) {
     for (let q = 0; q <= K; q++) kf.push({ offset: q / K, transform: `translateX(${(sg * (k - pos((q / K) * TT)) * 100).toFixed(3)}%)` });
     return v.animate(kf, { duration: TT, fill: 'both' });
   });
-  const done = (panning = () => {
-    anims.forEach((a) => a.cancel());
-    els.forEach((v) => (v.classList.remove('px-pan'), (v.style.top = '')));
-    mbox.classList.remove('pan');
-    mbox.style.height = '';
-    scrollTo(0, land);
-    panning = null;
-  });
-  Promise.all(anims.map((a) => a.finished)).then(() => panning === done && done(), () => {});
+  await Promise.all(anims.map((a) => a.finished));
+  anims.forEach((a) => a.cancel());
+  els.forEach((v) => (v.classList.remove('px-pan'), (v.style.top = '')));
+  mbox.classList.remove('pan');
+  mbox.style.height = '';
+  scrollTo(0, land);
 }
 const stripTop = (id: string) => () => $('.strip', mv[id])!.offsetTop;
 
 // ── going somewhere ──
-async function go(href: string, push = true) {
-  if (drag) return;
-  const u = new URL(href, location.href);
-  try {
-    await load(u.pathname);
-  } catch {
-    location.href = u.href;
-    return;
-  }
-  const t = where(u)!, desk = wide.matches, move = !still.matches && !!box.animate;
+/** Goes to a place, and is done when the pages lie still. `trail` is what the browser's history gets. */
+async function go(t: Place, trail: Place[]) {
+  const desk = wide.matches, move = !still.matches && !!box.animate;
   const from = cur, mfrom = mcur, a = posIn(ORDER, dv, from), b = posIn(ORDER, dv, t.id), ma = posIn(MORDER, mv, mfrom), mb = posIn(MORDER, mv, t.m.m);
-  turning?.end();
-  turning = null;
-  panning?.();
+  let moving: Promise<void> | undefined;
   if (desk && move && t.id !== from && a === a && b === b) {
     const path = await pathTo(ORDER, dv, from, t.id);
     show(t.id);
-    leaf(path, b > a);
+    moving = leaf(path, b > a);
   } else show(t.id);
   if (!desk && move && t.m.m !== mfrom && ma === ma && mb === mb) {
     const path = await pathTo(MORDER, mv, mfrom, t.m.m);
     mshow(t.m.m);
-    pan(path, mb > ma, t.open ? stripTop(t.m.m) : () => 0);
+    moving = pan(path, mb > ma, t.open ? stripTop(t.m.m) : () => 0);
   } else {
     const same = t.m.m === mfrom;
     mshow(t.m.m);
     if (!desk) scrollTo({ top: t.open ? stripTop(t.m.m)() : 0, behavior: same && move ? 'smooth' : 'auto' });
   }
+  for (const p of trail) {
+    mark(p.m);
+    history.pushState(0, '', p.u.pathname + p.u.hash);
+  }
   mark(t.m);
-  if (push) history.pushState(0, '', u.pathname + u.hash);
+  await moving;
 }
 
-// the corners of the view that is open
-const corner = (fwd: boolean) =>
-  (wide.matches ? $<HTMLAnchorElement>(fwd ? '.px-hot.next' : '.px-hot.prev', dv[cur]) : $<HTMLAnchorElement>(fwd ? '.mflip a[rel=next]' : '.mflip a[rel=prev]', mv[mcur]))?.href;
+// the corners of the view that is open, or of another
+const corner = (fwd: boolean, id = wide.matches ? cur : mcur) =>
+  (wide.matches ? $<HTMLAnchorElement>(fwd ? '.px-hot.next' : '.px-hot.prev', dv[id]) : $<HTMLAnchorElement>(fwd ? '.mflip a[rel=next]' : '.mflip a[rel=prev]', mv[id]))?.href;
+
+// A page that is turning always comes down. What is asked for in the meantime waits: a step (an arrow, a corner,
+// a swipe) behind the steps before it, and the steps that wait for each other in one direction turn as one riffle;
+// a link instead of whatever was waiting, since it names where to end up.
+type Ask = { fwd: boolean } | { href: string; push: boolean };
+let asks: Ask[] = [], busy = false;
 function step(fwd: boolean) {
-  // the first step from the cover opens the book (on a phone the cover and 序 are one page: it is the way down to 序)
-  if (fwd && (wide.matches ? cur === 'cover' : mcur === 'home' && scrollY < 200)) return go('/#home');
-  const h = corner(fwd);
-  if (h) go(h);
+  asks.push({ fwd });
+  next();
+}
+function link(href: string, push = true) {
+  asks = [{ href, push }];
+  next();
+}
+async function next() {
+  if (busy || drag) return;
+  const a = asks.shift();
+  if (!a) return;
+  busy = true;
+  const trail: Place[] = [], reach = async (href: string) => {
+    const u = new URL(href, location.href);
+    try {
+      await load(u.pathname);
+    } catch {
+      // a page that does not come is left to the browser
+      if (!trail.length) location.href = u.href;
+      return;
+    }
+    trail.push(where(u)!);
+    return trail.at(-1)!;
+  };
+  if ('fwd' in a) {
+    const like = asks.findIndex((o) => !('fwd' in o) || o.fwd !== a.fwd), n = 1 + asks.splice(0, like < 0 ? asks.length : like).length;
+    let id = wide.matches ? cur : mcur;
+    for (let i = 0; i < n; i++) {
+      // the first step from the cover opens the book (on a phone the cover and 序 are one page: it is the way down to 序)
+      const h = a.fwd && (wide.matches ? id === 'cover' : !i && id === 'home' && scrollY < 200) ? '/#home' : corner(a.fwd, id);
+      const t = h && (await reach(h));
+      if (!t) break;
+      id = wide.matches ? t.id : t.m.m;
+    }
+  } else await reach(a.href);
+  try {
+    if (trail.length) await go(trail.at(-1)!, 'push' in a && !a.push ? [] : trail);
+  } finally {
+    busy = false;
+  }
+  next();
 }
 
 let ate = false;
@@ -263,15 +298,23 @@ D.addEventListener('click', (e) => {
   if (a) {
     if (a.origin !== location.origin || a.target) return;
     e.preventDefault();
-    go(a.href);
-  } else if (t.closest('.page.cover')) go('/#home');
+    // a corner pressed again before its page has lifted is another step, not the same one
+    busy && a.matches('.px-hot,.mflip a') ? step(a.matches('.next,[rel=next]')) : link(a.href);
+  } else if (t.closest('.page.cover')) link('/#home');
+  // while a page turns, the view it turns to is hidden and cannot be pressed, but its corners are where they will be
+  else if (busy && wide.matches) {
+    const at = (q: string) => [...dv[cur].querySelectorAll(q)].some((c) => ((r) => e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom)(c.getBoundingClientRect()));
+    if (at('.px-hot.next,.page.cover')) step(true);
+    else if (at('.px-hot.prev')) step(false);
+  }
 });
-addEventListener('popstate', () => go(location.href, false));
+addEventListener('popstate', () => link(location.href, false));
 addEventListener('keydown', (e) => {
   if (e.altKey || e.ctrlKey || e.metaKey || (e.target as Element).closest?.('input,:popover-open')) return;
   if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
     e.preventDefault();
-    step(e.key === 'ArrowRight');
+    // a key held down turns one page after another, and stops when it is let go
+    if (!e.repeat || !(busy || asks.length)) step(e.key === 'ArrowRight');
   }
 });
 
@@ -338,6 +381,7 @@ function frame() {
     mark(d.c.t.m);
     history.pushState(0, '', d.c.t.u.pathname + d.c.t.u.hash);
   } else show(d.from); // laid back down
+  next();
 }
 function release(cancel: boolean) {
   cand = null;
@@ -353,7 +397,7 @@ function release(cancel: boolean) {
   d.dur = 170 + 360 * Math.abs(d.end - d.f);
 }
 dk.addEventListener('pointerdown', (e) => {
-  if (e.button || drag || still.matches || !box.animate) return;
+  if (e.button || drag || busy || still.matches || !box.animate) return;
   cand = zone(e);
   if (cand && e.pointerType === 'mouse') e.preventDefault(); // no text selection from the handle
 });
@@ -377,9 +421,7 @@ addEventListener('pointermove', (e) => {
   const dx = e.clientX - c.x0, dy = e.clientY - c.y0;
   if (Math.abs(dx) < 6) return;
   cand = null;
-  if (Math.abs(dy) > Math.abs(dx) || c.fwd !== dx < 0) return;
-  turning?.end();
-  turning = null;
+  if (busy || Math.abs(dy) > Math.abs(dx) || c.fwd !== dx < 0) return;
   H.dataset.drag = '1';
   drag = { c, from: cur, f: 0, target: solve(c, e.clientX), follow: true, vx: 0, lx: e.clientX, lt: performance.now(), turn: build([cur, c.t.id], c.fwd, true) };
   show(c.t.id);
