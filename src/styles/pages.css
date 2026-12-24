@@ -37,9 +37,11 @@ body{margin:0;font-family:var(--font-sans,system-ui,sans-serif);color:var(--fore
 .r1{transform:rotate(-.55deg)}
 .l1{display:flex;align-items:flex-end;break-inside:avoid}
 .no{flex:none;align-self:flex-start;width:1.9em;font:500 9.4px/1.9 var(--hei);font-feature-settings:"tnum";opacity:.85}
-.t{flex:0 1 auto;min-width:0}
-.ld{flex:1 1 10px;min-width:10px;margin:0 3px .42em;border-bottom:1.3px dotted currentColor;opacity:.7}
-.pg{flex:none;font-feature-settings:"tnum";white-space:nowrap}
+/* the leader runs on from the title's last word, on whichever line that falls: it takes no room, and is cut where the title's box ends
+   (4 px of that box lie to the left, for the frame round a title in focus) */
+.t{flex:1 1 auto;min-width:0;margin-left:-4px;padding:0 13px 0 4px;overflow:hidden;overflow:clip visible}
+.t::after{content:"";display:inline-block;width:100%;margin:0 calc(-100% - 3px) .42em 3px;vertical-align:bottom;border-bottom:1.3px dotted currentColor;opacity:.7}
+.pg{flex:none;margin-left:3px;font-feature-settings:"tnum";white-space:nowrap}
 .trks{list-style:none;margin:0;padding:0}
 .trk{padding:3px 0 4px;break-inside:avoid}
 .trk .l1{font:600 13.5px/1.4 var(--song)}
@@ -192,7 +194,7 @@ body{margin:0;font-family:var(--font-sans,system-ui,sans-serif);color:var(--fore
 .mx .trk .pg{font-weight:400}
 .mx .no{font:400 11.8px/1.5 var(--tw);letter-spacing:-.015em;width:2.1em;align-self:flex-start;opacity:1}
 .mx .trk .l2{font:400 11.8px/1.45 var(--kai);letter-spacing:-.015em;padding-left:2.1em}
-.mx .ld{margin-bottom:.36em}
+.mx .t::after{margin-bottom:.36em}
 .mx .box h4{font:500 9.4px/1.7 var(--hei)}
 .mx .box .trk{padding:1px 0}
 .mx .box .trk .l1{font-size:11.4px;font-weight:400}
