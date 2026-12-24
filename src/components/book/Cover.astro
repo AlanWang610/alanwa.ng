@@ -11,7 +11,7 @@ interface Props {
   phone?: boolean;
 }
 const { phone = false } = Astro.props;
-const img = await getImage({ src: portrait, widths: [520, 1040, 1334], format: 'avif', quality: 55 });
+const img = await getImage({ src: portrait, widths: [520, 828, 1040, 1334], format: 'avif', quality: 55 });
 ---
 <section class:list={['page', 'cover', { m: phone }]} lang="zh-Hant">
   <div class="cv-photo"><img src={img.src} srcset={img.srcSet.attribute} sizes="(min-width: 520px) 520px, 100vw" width={img.attributes.width} height={img.attributes.height} alt="Alan Wang" fetchpriority="high" /><i class="screen"></i></div>
