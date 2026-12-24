@@ -34,6 +34,8 @@ function take(doc: Document, path: string) {
     }
     set[id] = v;
   }
+  // the enlarged photographs lie outside the views
+  if (doc !== D) D.body.append(...doc.querySelectorAll('.plate-full'));
   metas[path] = { title: doc.title, here: $('.px.dk', doc)!.dataset.here!, views: views.map((v) => v.dataset.v!), m: mviews[0].dataset.v! };
 }
 const load = (path: string) =>
@@ -254,6 +256,7 @@ async function way(t: Place) {
 }
 /** Opens a place, without moving anything. */
 function arrive(t: Place, push: boolean) {
+  $(':popover-open')?.hidePopover();
   show(t.id);
   mshow(t.mid);
   mark(t.m);
@@ -330,7 +333,7 @@ D.addEventListener('click', (e) => {
 });
 addEventListener('popstate', (e) => link(location.href, false, (e as any).hasUAVisualTransition));
 addEventListener('keydown', (e) => {
-  if (e.altKey || e.ctrlKey || e.metaKey || (e.target as Element).closest?.('input,:popover-open')) return;
+  if (e.altKey || e.ctrlKey || e.metaKey || (e.target as Element).closest?.('input') || $(':popover-open')) return;
   if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
     e.preventDefault();
     // a key held down turns one page after another, and stops when it is let go
