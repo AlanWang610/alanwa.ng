@@ -73,7 +73,10 @@ function show(id: string) {
 }
 function mshow(id: string) {
   mv[mcur]?.classList.remove('px-on');
-  mv[(mcur = id)].classList.add('px-on');
+  const v = mv[(mcur = id)];
+  v.classList.remove('px-pan', 'px-tuck');
+  v.classList.add('px-on');
+  v.inert = false;
 }
 function mark(m: Meta) {
   D.title = m.title;
@@ -215,19 +218,44 @@ const level = () => Object.entries(laid).forEach(([id, y]) => (mv[id].style.top 
 function lay(id: string, y = 0) {
   mbox.classList.add('pan');
   mv[id].classList.add('px-pan');
+  mv[id].classList.remove('px-tuck');
   laid[id] = y;
   level();
 }
 // on the way back the browser scrolls the open page to where it was: the others stay where they are
 addEventListener('scroll', level);
-/** Leaves the open page alone in its place. */
+/** Leaves the open page alone in its place, with the two next to it underneath if they are there. */
 function alone() {
-  mbox.classList.remove('pan');
+  const ids = [beside(1)?.mid, beside(-1)?.mid];
   for (const [id, v] of Object.entries(mv)) {
     delete laid[id];
-    v.classList.remove('px-pan');
     v.style.top = v.style.transform = '';
+    if (v.classList.contains('px-pan') && ids.includes(id)) tuck(id);
+    else v.classList.remove('px-pan', 'px-tuck');
   }
+}
+// The two pages next to the open one lie underneath it, laid out and drawn, where they are not seen. A page that is
+// drawn only when the finger moves keeps the finger waiting (a tenth of a second and more on a slow phone).
+const beside = (k: number) => ((to) => (to ? where(new URL(to, location.href)) : undefined))(corner(k > 0));
+function tuck(id: string) {
+  mbox.classList.add('pan');
+  mv[id].classList.add('px-pan', 'px-tuck');
+  mv[id].inert = true;
+}
+const idle = (f: () => void) => ('requestIdleCallback' in window ? requestIdleCallback(f, { timeout: 1000 }) : setTimeout(f, 120));
+let soon = false;
+/** Puts them there, one at a time, when there is nothing else to do. */
+function ready() {
+  const lacking = () => [1, -1].map(beside).find((t) => t && !mv[t.mid].classList.contains('px-pan'));
+  if (soon || wide.matches || thrifty || !lacking()) return;
+  soon = true;
+  idle(() => {
+    soon = false;
+    const t = lacking();
+    if (hand || glide || busy || !t) return; // asked again when that is over
+    tuck(t.mid);
+    ready();
+  });
 }
 /** The page that was open, scrolled down by `y`, goes, and the last of the path comes, past the ones between. */
 async function pan(path: string[], fwd: boolean, y: number) {
@@ -298,7 +326,7 @@ async function next() {
     const h = 'fwd' in a ? corner(a.fwd) : a.href;
     const u = h && new URL(h, location.href);
     // a step is often one of several: the pages after it are fetched along with it
-    if ('fwd' in a) all();
+    if ('fwd' in a && wide.matches) all();
     // a page that does not come is left to the browser
     const t = u ? await load(u.pathname).then(() => where(u), () => void (location.href = u.href)) : undefined;
     const w = t && !('seen' in a && a.seen) ? await way(t) : undefined;
@@ -310,6 +338,7 @@ async function next() {
   } finally {
     busy = false;
   }
+  ready();
   next();
 }
 
@@ -342,10 +371,15 @@ addEventListener('keydown', (e) => {
 });
 
 // ── a phone: the finger carries the page ──
-// A page moves with the finger, and the one beside it in the row comes along. Let go past two fifths of the way,
+// A page moves with the finger, and the one beside it in the row comes along. Let go past three tenths of the way,
 // or flicked, it goes on to the next at the speed it had; otherwise it comes back. It can be caught on its way, and
 // flicked on from there. Past the first and the last page there is nothing, and the page gives only a little.
-type Hand = { id: number; x: number; y: number; o: number; on: boolean; moved: boolean; v: number; lx: number; lt: number };
+// `at` is where the finger was, and when, from a tenth of a second ago until now.
+type Hand = { id: number; x: number; y: number; o: number; on: boolean; moved: boolean; at: number[][] };
+const been = (h: Hand, e: PointerEvent) => {
+  h.at.push([e.clientX, e.timeStamp]); // when it happened: a busy phone hears of it late, and of several moves as one
+  while (h.at.length > 2 && e.timeStamp - h.at[1][1] >= 100) h.at.shift();
+};
 let hand: Hand | undefined, glide: Animation[] | undefined;
 let off = 0; // how far the open page is from its place, in px
 let row: Record<number, Place> = {}; // the pages beside it: -1 is the one before, 1 the one after
@@ -356,28 +390,35 @@ function put(o: number) {
 }
 function grab(h: Hand) {
   h.on = true;
-  H.dataset.drag = '1';
-  getSelection()?.removeAllRanges();
-  mbox.classList.add('pan');
+  mbox.classList.add('pan', 'held');
   // a page that a swipe has just left is still there; the others are where the corners lead
   for (const k of [-1, 1]) {
-    const to = corner(k > 0), t = to ? where(new URL(to, location.href)) : undefined;
+    const t = beside(k);
     if (!row[k] && t) lay((row[k] = t).mid);
   }
-  put(off);
 }
-/** The open page goes to its place, starting at `v` px per ms. */
-function settle(v: number) {
-  const dur = still.matches || !off ? 0 : Math.max(160, Math.min(340, (2.84 * Math.abs(off)) / Math.max(v, 0.01)));
+// A page that is let go starts to move at once; that it is now the open one is seen to when it is on its way.
+let due: (() => void) | undefined;
+function done() {
+  const f = due;
+  due = undefined;
+  f?.();
+}
+/** The open page goes to its place, or, with `k`, the one on that side of it does, starting at `v` px per ms. */
+function settle(v: number, k = 0) {
+  const to = -k * mbox.clientWidth, far = to - off;
+  const dur = still.matches || !far ? 0 : Math.max(160, Math.min(280, (2.84 * Math.abs(far)) / Math.max(v * Math.sign(far), 0.01)));
   const all: Animation[] = (glide = []);
-  each((id, x) => all.push(mv[id].animate([x + off, x].map((x) => ({ transform: `translateX(${x}px)` })), { duration: dur, easing: 'cubic-bezier(.215,.61,.355,1)', fill: 'both' })));
+  each((id, x) => all.push(mv[id].animate([x + off, x + to].map((x) => ({ transform: `translateX(${x}px)` })), { duration: dur, easing: 'cubic-bezier(.215,.61,.355,1)', fill: 'both' })));
   Promise.all(all.map((a) => a.finished)).then(
     () => {
+      done();
       all.forEach((a) => a.cancel());
       glide = undefined;
       off = 0;
       row = {};
       alone();
+      ready();
       next();
     },
     () => {}, // caught
@@ -385,48 +426,62 @@ function settle(v: number) {
 }
 ph.addEventListener('pointerdown', (e) => {
   if (hand || e.button || !e.isPrimary || (visualViewport?.scale ?? 1) > 1.05 || (e.target as Element).closest('input')) return;
-  const h = (hand = { id: e.pointerId, x: e.clientX, y: e.clientY, o: 0, on: false, moved: false, v: 0, lx: e.clientX, lt: e.timeStamp });
+  const h = (hand = { id: e.pointerId, x: e.clientX, y: e.clientY, o: 0, on: false, moved: false, at: [[e.clientX, e.timeStamp]] });
   if (!glide) return;
+  done();
   off = h.o = new DOMMatrix(getComputedStyle(mv[mcur]).transform).m41;
   glide.forEach((a) => a.cancel());
   glide = undefined;
   grab(h);
+  put(off);
 });
 addEventListener('pointermove', (e) => {
   const h = hand;
   if (!h || e.pointerId !== h.id) return;
-  const dx = e.clientX - h.x, dy = e.clientY - h.y;
+  been(h, e);
+  let dx = e.clientX - h.x;
   if (!h.on) {
-    if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return;
-    if (Math.abs(dy) >= Math.abs(dx)) return void (hand = undefined); // up or down is the browser's
+    const ax = Math.abs(dx), ay = Math.abs(e.clientY - h.y);
+    if (ax < 8 && ay < 12) return;
+    // Up or down is the browser's, to scroll with. A thumb goes across in an arc, so a slanting way is still across,
+    // and more so on a page with nothing to scroll.
+    if (ax < ay * (H.scrollHeight > innerHeight + 1 ? 0.75 : 0.4)) return void (hand = undefined);
     if (busy) return;
-    // the page starts from under the finger, not from where the finger came down
-    h.x = h.lx = e.clientX;
-    h.lt = e.timeStamp;
-    return grab(h);
+    if (e.pointerType === 'mouse') H.dataset.drag = '1';
+    // the page is under the finger at once, but for the few px that told a swipe from a tap
+    h.x += Math.sign(dx) * Math.min(8, ax);
+    dx = e.clientX - h.x;
+    h.moved = true;
+    grab(h);
   }
-  const now = e.timeStamp, w = mbox.clientWidth, o = h.o + dx; // when it happened: a busy phone hears of it late
+  const w = mbox.clientWidth, o = h.o + dx;
   h.moved ||= Math.abs(dx) > 8;
-  h.v = h.v * 0.4 + (0.6 * (e.clientX - h.lx)) / Math.max(1, now - h.lt);
-  h.lx = e.clientX;
-  h.lt = now;
   put(row[o > 0 ? -1 : 1] ? Math.max(-w, Math.min(w, o)) : (o * w) / (2 * w + 2.5 * Math.abs(o)));
 });
+// a slanting swipe that has been taken for one is not the browser's to scroll with any more
+ph.addEventListener('touchmove', (e) => hand?.on && e.cancelable && e.preventDefault(), { passive: false });
 function drop(e: PointerEvent, cancel: boolean) {
   const h = hand;
   if (!h || e.pointerId !== h.id) return;
   hand = undefined;
   const dx = e.clientX - h.x;
   if (!h.on) return void (!cancel && busy && Math.abs(dx) > 56 && step(dx < 0)); // pages were still passing: it comes after them
+  mbox.classList.remove('held');
   delete H.dataset.drag;
   if (h.moved) {
     ate = true;
     setTimeout(() => (ate = false));
   }
-  const w = mbox.clientWidth, v = e.timeStamp - h.lt > 90 ? 0 : h.v, flick = Math.abs(v) > 0.3;
+  // its speed since a tenth of a second ago, in px per ms: none if it was held still before it was lifted
+  been(h, e);
+  const [a, b] = [h.at[0], h.at[h.at.length - 1]];
+  const w = mbox.clientWidth, v = (b[0] - a[0]) / Math.max(1, b[1] - a[1]), flick = Math.abs(v) > 0.2;
   // which page it goes to: a flick counts from the open one, and one against the way the finger went takes the page back
-  const k = cancel || !h.moved ? 0 : flick ? (v * dx > 0 ? -Math.sign(v) : 0) : Math.abs(off) > w * 0.4 ? -Math.sign(off) : 0, t = row[k];
-  if (t) {
+  const k = cancel || !h.moved ? 0 : flick ? (v * dx > 0 ? -Math.sign(v) : 0) : Math.abs(off) > w * 0.3 ? -Math.sign(off) : 0, t = row[k];
+  if (!t && k && corner(k > 0)) asks.push({ fwd: k > 0 }); // the page has not come yet: it is gone to as by a tap
+  settle(v, t && k);
+  if (!t) return;
+  due = () => {
     H.classList.add('swiped'); // the cover's hint has been taken
     const left = { ...where(new URL(location.href))!, mid: mcur }, y = scrollY, ys = { ...laid }, was = Object.entries(row);
     alone();
@@ -436,13 +491,23 @@ function drop(e: PointerEvent, cancel: boolean) {
     lay(left.mid, y);
     // one that was still on its way out goes on
     for (const [i, p] of was) if (+i === -k) lay((row[-2 * k] = p).mid, ys[p.mid]);
-    off += k * w;
-  } else if (k && corner(k > 0)) asks.push({ fwd: k > 0 }); // the page has not come yet: it is gone to as by a tap
-  put(off);
-  settle(-v * Math.sign(off));
+    put(off + k * w);
+  };
+  const all = glide!;
+  all[0].ready.then(async () => {
+    if (glide !== all) return;
+    done();
+    // then the page after that one is made ready, for a flick that follows at once
+    for (let i = 0; i < 2; i++) await new Promise(requestAnimationFrame);
+    const n = beside(k);
+    if (glide === all && !thrifty && n && !mv[n.mid].classList.contains('px-pan')) tuck(n.mid);
+  }, () => {}); // caught
 }
-addEventListener('pointerup', (e) => drop(e, false));
-addEventListener('pointercancel', (e) => drop(e, true));
+for (const n of ['pointerup', 'pointercancel'] as const)
+  addEventListener(n, (e) => {
+    drop(e, n === 'pointercancel');
+    ready();
+  });
 
 // ── a desk: dragging a page across ──
 // Pressing the outer edge of a page, or a bottom corner, and moving starts the same turn as a click, held.
@@ -579,8 +644,17 @@ if (at.mid !== mcur) mshow(at.mid);
 H.classList.remove('open');
 // the neighbours are fetched when the browser is idle, the rest of the book at the first step or when a hand nears the melody or a link
 const near = () => [true, false].forEach((f) => corner(f) && load(new URL(corner(f)!, location.href).pathname).catch(() => {}));
+// on a phone, where there is no melody, the nearest first and then one after another, and none unpacked under a moving finger
+async function fill() {
+  const here = posIn(MORDER, mv, mcur), far = (o: string[]) => Math.abs(MORDER.indexOf(o) - here);
+  for (const o of [...MORDER].sort((a, b) => far(a) - far(b))) {
+    do await new Promise<void>(idle);
+    while (hand || glide || busy);
+    await load(o[1].split('#')[0]).catch(() => {});
+    ready();
+  }
+}
 if (!thrifty) {
-  (window.requestIdleCallback ?? setTimeout)(near);
+  wide.matches ? idle(near) : fill();
   D.addEventListener('pointerover', (e) => (e.target as Element).closest('.strip') && all());
-  D.addEventListener('touchstart', all, { passive: true, once: true });
 }
