@@ -339,13 +339,13 @@ body{margin:0;font-family:var(--font-sans,system-ui,sans-serif);color:var(--fore
 .px-view{display:none}
 .px-view.px-on{display:block}
 .px.dk .px-views{min-height:740px}
-.px.dk .strip{transition:opacity .2s}
+.px.dk .strip{transition:opacity .2s;box-shadow:0 1px 0 rgba(53,50,47,.25),var(--shade-bar,0 5px 12px rgba(30,25,15,.22))}
 .px.dk .px-view[data-v=lost]{width:520px;margin:0 auto}
 .px.dk .spread,.px.dk .closed{box-shadow:none}
 .px-shadow{position:absolute;top:0;bottom:0;left:0;right:0;pointer-events:none}
-.px.dk .spread>.px-shadow{box-shadow:0 1px 0 #d6ceba,0 2px 0 #cbc3ae,0 3px 0 #c2b9a4,0 14px 30px rgba(30,25,15,.32)}
+.px.dk .spread>.px-shadow{box-shadow:0 1px 0 #d6ceba,0 2px 0 #cbc3ae,0 3px 0 #c2b9a4,var(--shade,0 14px 30px rgba(30,25,15,.32))}
 .px.dk .spread>.px-shadow.l{right:50%}.px.dk .spread>.px-shadow.r{left:50%}
-.px.dk .closed>.px-shadow{box-shadow:1px 1px 0 #d6ceba,2px 2px 0 #cbc3ae,3px 3px 0 #c2b9a4,10px 16px 30px rgba(30,25,15,.36)}
+.px.dk .closed>.px-shadow{box-shadow:1px 1px 0 #d6ceba,2px 2px 0 #cbc3ae,3px 3px 0 #c2b9a4,var(--shade,10px 16px 30px rgba(30,25,15,.36))}
 .px-hot{position:absolute;bottom:0;width:176px;height:64px;z-index:12;cursor:pointer}
 .px-hot.prev{left:0}.px-hot.next{right:0}
 .px .ear{transition:width .16s ease,height .16s ease;cursor:pointer}
@@ -367,8 +367,8 @@ html[data-drag],html[data-drag] *{cursor:grabbing!important;user-select:none!imp
 .tn-book{position:absolute;inset:0}
 .tn-shd{position:absolute;top:0;bottom:0;width:520px}
 .tn-shd.l{left:0}.tn-shd.r,.tn-shd.c{left:520px}
-.tn-shd.l,.tn-shd.r{box-shadow:0 1px 0 #d6ceba,0 2px 0 #cbc3ae,0 3px 0 #c2b9a4,0 14px 30px rgba(30,25,15,.32)}
-.tn-shd.c{box-shadow:1px 1px 0 #d6ceba,2px 2px 0 #cbc3ae,3px 3px 0 #c2b9a4,10px 16px 30px rgba(30,25,15,.36)}
+.tn-shd.l,.tn-shd.r{box-shadow:0 1px 0 #d6ceba,0 2px 0 #cbc3ae,0 3px 0 #c2b9a4,var(--shade,0 14px 30px rgba(30,25,15,.32))}
+.tn-shd.c{box-shadow:1px 1px 0 #d6ceba,2px 2px 0 #cbc3ae,3px 3px 0 #c2b9a4,var(--shade,10px 16px 30px rgba(30,25,15,.36))}
 .tn-pg,.tn-f,.tn-cast{position:absolute;top:0;width:520px;height:740px}
 .tn-pg{z-index:10}
 .tn-f{backface-visibility:hidden;will-change:transform}

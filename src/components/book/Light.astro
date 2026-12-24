@@ -1,8 +1,8 @@
 ---
-// The light on the wall behind the book, on a desk: one band of late sun, kept to the sun over Taipei.
+// The light on the wall behind the book and, fainter, on the book, on a desk: one band of late sun, kept to the sun over Taipei.
 // It is written into the head, so that the first paint has it, and drawn again every minute.
 //
-// sunlight(t) gives [the wall's colour, a CSS background] for a moment t. In order:
+// sunlight(t) gives what book.css and pages.css draw for a moment t, each set on the page as a variable of the same name. In order:
 //   the sun's declination and the equation of time (NOAA's short formulas), its hour angle over Taipei
 //   (25.04 N, 121.56 E; negative before solar noon) and its height, el, in degrees.
 //   When it is night in Taipei the sun is over the antipode, at exactly minus that height and half a turn on:
@@ -11,6 +11,10 @@
 //   The slant, th, is the sun's own height, eased to no less than 20 degrees: at noon it is 44 in December and 88 in June.
 //   Where the band lies, by slant: [slant, where its middle meets the top of the window, half its thickness], in hundredths of the window's width.
 //   The side: from the right before solar noon and from the left after. At noon both are lit; each takes 24 minutes to come or go.
+//   On the book: `sheen`, one see-through layer over the whole window, brings paper (224 218 200) to what it would be under 28% of the
+//   wall's light, covering as little as will do it, so that the ink stays dark. (A multiply layer would keep it darker, but pages turn
+//   less smoothly under one.) `light`, on the wall below it, is drawn so that under the sheen it comes out in the colours above.
+//   The shadows, `shade` and the bar's, fall away from the light along its slant, further under a low sun, and straight down when none falls.
 // Without JavaScript the wall has the light of a late afternoon, from book.css.
 ---
 <script is:inline>
@@ -23,12 +27,24 @@ function sunlight(t){
   if(el<0){el=-el;ha+=ha<0?180:-180}
   const read=(T,x)=>{let i=1;while(i<T.length-1&&x>T[i][0])i++;const a=T[i-1],b=T[i],k=min(1,max(0,(x-a[0])/(b[0]-a[0])));return a.map((v,j)=>v+(b[j]-v)*k)};
   const c=read([[0,0,172,150,128,240,184,130],[3,1,182,160,134,244,194,136],[12,1,186,166,138,242,202,146],[30,1,190,176,152,236,214,176]],30*tanh(el/30));
-  const wall=`rgb(${c.slice(2,5).map(round)})`,lit=c.slice(5).map(round);
+  const wall=c.slice(2,5),lit=c.slice(5),k=c[1];
   const th=el+20*exp(-el/20),b=read([[20,-15.97,12.5],[24.4,-10.35,12.92],[35.5,7.43,14.79],[58.2,8.13,15.76],[76.5,15.76,18.02],[90,20.14,18.75]],th);
   const s=x=>(x=min(1,max(0,x)),x*x*(3-2*x)),p=(100-b[1])*sin(th*r),h=b[2],e=3.125,left=s((ha+6)/12);
-  const band=(deg,w)=>`linear-gradient(${deg.toFixed(2)}deg,${[[-h-e,0],[-h-e/2,.16],[-h,.5],[-h+e/2,.84],[-h+e,1],[h-e,1],[h-e/2,.84],[h,.5],[h+e/2,.16],[h+e,0]].map(([x,a])=>`rgba(${lit},${(a*w*c[1]).toFixed(3)}) ${(p+x).toFixed(2)}vw`)})`;
-  return [wall,`linear-gradient(90deg,rgba(0,0,0,${(.1-.1*left).toFixed(3)}),rgba(0,0,0,${(.1*left).toFixed(3)})),${band(180+th,s((ha+6)/6))},${band(180-th,s((6-ha)/6))},${wall}`];
+  const ramp=[[-h-e,0],[-h-e/2,.16],[-h,.5],[-h+e/2,.84],[-h+e,1],[h-e,1],[h-e/2,.84],[h,.5],[h+e/2,.16],[h+e,0]];
+  const paper=[224,218,200],tint=C=>{const m=C.map(v=>.72+.28*v/lit[0]),a=1-min(...m);return [...paper.map((v,i)=>v*(1-(1-m[i])/a)),a]},tw=tint(wall),tl=tint(lit);
+  const under=(C,q)=>C.map((v,i)=>min(255,round((v-q[i]*q[3])/(1-q[3]))));
+  const far=q=>`linear-gradient(90deg,rgba(0,0,0,${(q-q*left).toFixed(4)}),rgba(0,0,0,${(q*left).toFixed(4)}))`;
+  const band=(deg,f)=>`linear-gradient(${deg.toFixed(2)}deg,${ramp.map(([x,a])=>`rgba(${f(a*k)}) ${(p+x).toFixed(2)}vw`)})`;
+  const onWall=w=>a=>[...under(lit,tl),(a*w).toFixed(3)],onBook=w=>a=>{const q=tw.map((v,i)=>v+(tl[i]-v)*a);return [...q.slice(0,3).map(round),(q[3]*w).toFixed(4)]};
+  const d=16+12*(1-el/90),dx=d*cos(th*r)*(2*left-1)*k,dy=max(9,d*sin(th*r)),cast=(q,blur,a)=>`${(dx*q).toFixed(1)}px ${(dy*q).toFixed(1)}px ${blur}px rgba(30,25,15,${((.26+.1*k)*a).toFixed(3)})`;
+  return {
+    wall:`rgb(${wall.map(round)})`,
+    light:`${far(.072)},${band(180+th,onWall(s((ha+6)/6)))},${band(180-th,onWall(s((6-ha)/6)))},rgb(${under(wall,tw)})`,
+    sheen:`${far(.028)},${band(180+th,onBook(left))},${band(180-th,onBook(1-left))}`,
+    shade:cast(1,30,1),
+    'shade-bar':cast(.4,9,.75),
+  };
 }
-function lightUp(t){const [wall,css]=sunlight(t),s=document.documentElement.style;s.setProperty('--wall',wall);s.setProperty('--light',css)}
+function lightUp(t){for(const [k,v] of Object.entries(sunlight(t)))document.documentElement.style.setProperty('--'+k,v)}
 lightUp(Date.now());setInterval(()=>lightUp(Date.now()),6e4);
 </script>

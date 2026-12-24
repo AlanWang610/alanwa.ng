@@ -22,14 +22,16 @@ a:focus-visible,button:focus-visible{outline:2px solid var(--spot);outline-offse
   .px.ph{display:none}
 }
 
-/* ── the wall behind the book, on a desk ── */
-/* --wall and --light are set by Light.astro, by the sun over Taipei. What stands here is the light of a late
-   afternoon, for a browser without JavaScript. The layer is the window's and does not scroll. */
+/* ── the light, on a desk ── */
+/* --wall and --light (behind the book), --sheen (over it) and the shadows in pages.css are set by Light.astro, by
+   the sun over Taipei. What stands here is the light of a late afternoon on the wall alone, for a browser without
+   JavaScript. Both layers are the window's and do not scroll. */
 @media (min-width:920px){
   html{background:var(--wall,#baa68a)}
   body{background:none}
   .px.dk{isolation:isolate}
   .px.dk::before{content:"";position:fixed;inset:0;z-index:-1;background:var(--light,linear-gradient(90deg,transparent,rgba(0,0,0,.1)),linear-gradient(203.44deg,rgba(242,202,146,0) 28.43vw,rgba(242,202,146,.16) 30vw,rgba(242,202,146,.5) 31.56vw,rgba(242,202,146,.84) 33.12vw,#f2ca92 34.68vw,#f2ca92 54.09vw,rgba(242,202,146,.84) 55.65vw,rgba(242,202,146,.5) 57.22vw,rgba(242,202,146,.16) 58.78vw,rgba(242,202,146,0) 60.34vw),#baa68a)}
+  .px.dk::after{content:"";position:fixed;inset:0;z-index:1000;pointer-events:none;will-change:transform;background:var(--sheen,none)}
 }
 
 /* ── on a desk ── */
