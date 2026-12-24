@@ -5,11 +5,12 @@ import Cover from '../components/book/Cover.astro';
 import PhonePage from '../components/book/PhonePage.astro';
 import Spread from '../components/book/Spread.astro';
 import { site } from '../book/site';
+import { DESCRIPTION } from '../book/text';
 
 const { book, ctx } = await site();
 const { prev, next } = book.neighbours('home');
 ---
-<Book title="Home" canonicalPath="/" here="home" at="cover" mview="home" ctx={ctx}>
+<Book title="Home" description={DESCRIPTION} canonicalPath="/" here="home" at="cover" mview="home" ctx={ctx}>
   <Fragment slot="desk">
     <div class="px-view px-on" data-v="cover"><div class="closed"><i class="px-shadow r"></i><Cover /></div></div>
     <div class="px-view" data-v="open"><Spread spread={book.spreads[0]} book={book} ctx={ctx} own="home" /></div>

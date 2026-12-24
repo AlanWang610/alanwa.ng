@@ -15,6 +15,10 @@ export const INTRO: Record<SongKey, string> = {
   reading: '',
 };
 
+/** What a search engine or a link preview says about the home page. It is not on the page itself. */
+export const DESCRIPTION =
+  'Alan Wang currently researches context compression methods for large language models in San Francisco, this site has workouts, teaching, projects, photography, writing, and a reading log.';
+
 export const CONTACT = {
   intro: 'Feel free to contact me at the email below!',
   prompt: 'Attention is all you',
