@@ -385,7 +385,7 @@ function settle(v: number) {
 }
 ph.addEventListener('pointerdown', (e) => {
   if (hand || e.button || !e.isPrimary || (visualViewport?.scale ?? 1) > 1.05 || (e.target as Element).closest('input')) return;
-  const h = (hand = { id: e.pointerId, x: e.clientX, y: e.clientY, o: 0, on: false, moved: false, v: 0, lx: e.clientX, lt: performance.now() });
+  const h = (hand = { id: e.pointerId, x: e.clientX, y: e.clientY, o: 0, on: false, moved: false, v: 0, lx: e.clientX, lt: e.timeStamp });
   if (!glide) return;
   off = h.o = new DOMMatrix(getComputedStyle(mv[mcur]).transform).m41;
   glide.forEach((a) => a.cancel());
@@ -402,10 +402,10 @@ addEventListener('pointermove', (e) => {
     if (busy) return;
     // the page starts from under the finger, not from where the finger came down
     h.x = h.lx = e.clientX;
-    h.lt = performance.now();
+    h.lt = e.timeStamp;
     return grab(h);
   }
-  const now = performance.now(), w = mbox.clientWidth, o = h.o + dx;
+  const now = e.timeStamp, w = mbox.clientWidth, o = h.o + dx; // when it happened: a busy phone hears of it late
   h.moved ||= Math.abs(dx) > 8;
   h.v = h.v * 0.4 + (0.6 * (e.clientX - h.lx)) / Math.max(1, now - h.lt);
   h.lx = e.clientX;
@@ -423,7 +423,7 @@ function drop(e: PointerEvent, cancel: boolean) {
     ate = true;
     setTimeout(() => (ate = false));
   }
-  const w = mbox.clientWidth, v = performance.now() - h.lt > 90 ? 0 : h.v, flick = Math.abs(v) > 0.3;
+  const w = mbox.clientWidth, v = e.timeStamp - h.lt > 90 ? 0 : h.v, flick = Math.abs(v) > 0.3;
   // which page it goes to: a flick counts from the open one, and one against the way the finger went takes the page back
   const k = cancel || !h.moved ? 0 : flick ? (v * dx > 0 ? -Math.sign(v) : 0) : Math.abs(off) > w * 0.4 ? -Math.sign(off) : 0, t = row[k];
   if (t) {
