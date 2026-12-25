@@ -19,9 +19,11 @@ interface Props {
 const { blocks, ctx, phone = false, ghost = false, own = false } = Astro.props;
 const dead = (html: string) => (ghost ? html.replace(/ (href|target|rel)="[^"]*"/g, '') : html);
 const day = (iso: string) => iso.replaceAll('-', '.');
-// the slip has room for six books; with fewer, it shows at least five ruled rows
+// the slip has room for six books. Under them are at least three empty rows, which is what the pocket covers, and at least five rows in all
 const shelf = NOW.slice(0, 6);
-const slipRows = [...shelf, ...Array(Math.max(0, 5 - shelf.length)).fill(null)];
+const slipRows = [...shelf, ...Array(Math.max(3, 5 - shelf.length)).fill(null)];
+// Beside others in a row on a desk, a photograph is as high as one of three by two would be: an upright one is narrower, not higher.
+const beside = (p: { width: number; height: number }) => (!phone && p.width / p.height < 1.49 ? `width:${((200 / 3) * (p.width / p.height)).toFixed(2)}%` : undefined);
 ---
 {blocks.map((b) => (
   <Fragment>
@@ -53,14 +55,14 @@ const slipRows = [...shelf, ...Array(Math.max(0, 5 - shelf.length)).fill(null)];
     {b.t === 'plates' && (
       <div class:list={['plates', b.cls]}>
         {b.items.map((p) => {
-          const ph = ctx.photos[p.file];
+          const ph = ctx.photos[p.file], tall = p.tall && ph.height > ph.width, style = tall ? undefined : beside(ph);
           return (
-            <figure class:list={['pl', { tall: p.tall }]}>
+            <figure class:list={['pl', { tall }]}>
               {ghost ? (
-                <img src={ph.tiny} alt="" width={ph.width} height={ph.height} />
+                <img src={ph.tiny} alt="" width={ph.width} height={ph.height} style={style} />
               ) : (
                 <button type="button" popovertarget={ph.id} aria-label={`${plateNo(p.n)} ${p.caption}`}>
-                  <img src={ph.src} srcset={ph.srcset} sizes={phone ? '(min-width: 520px) 484px, calc(100vw - 36px)' : b.cls === 'three' ? '141px' : '216px'} alt={p.caption} width={ph.width} height={ph.height} loading="lazy" decoding="async" />
+                  <img src={ph.src} srcset={ph.srcset} sizes={phone ? '(min-width: 520px) 484px, calc(100vw - 36px)' : b.cls === 'three' ? '141px' : '216px'} alt={p.caption} width={ph.width} height={ph.height} style={style} loading="lazy" decoding="async" />
                 </button>
               )}
               <figcaption><b lang="zh-Hant">{plateNo(p.n)}</b>{p.caption}</figcaption>

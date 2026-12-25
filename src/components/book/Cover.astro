@@ -1,6 +1,7 @@
 ---
 // The cover: the photograph in one ink, 王站 pasted on, the band, and the six songs.
-// A phone's has no corner to press: it is swiped, and a red point along the foot says so.
+// A phone's has no corner to press: it is swiped, and a red point along the foot says so. It has no bar either,
+// so the songs carry the names of their pages.
 import { getImage } from 'astro:assets';
 import portrait from '../../assets/cover/cover.jpg';
 import Lettering from './Lettering.astro';
@@ -18,7 +19,7 @@ const img = await getImage({ src: portrait, widths: [520, 828, 1040, 1334], form
   <div class="cv-title"><Lettering shadow /></div>
   <div class="cv-band"><span>Alan Wang 個人創作歌集</span></div>
   <div class="cv-lower">
-    <ol class="cv-songs">{SONGS.map((s, i) => <li><span>{i + 1}</span>{s.title}</li>)}</ol>
+    <ol class="cv-songs">{SONGS.map((s, i) => <li><span>{i + 1}</span>{s.title}{phone && <small lang="en">{s.en}</small>}</li>)}</ol>
     <div class="cv-foot">{phone && <i class="cv-hint"></i>}<span lang="en">alanwa.ng</span><span class="cv-plain">特價30元</span><a class="open" href={HOME_OPEN}>翻開<i class="tri"></i></a></div>
   </div>
   <i class="staple s1"></i><i class="staple s2"></i>{!phone && <i class="ear"></i>}

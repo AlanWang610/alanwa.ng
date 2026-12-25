@@ -16,8 +16,9 @@ body{margin:0;min-height:100svh;background:var(--desk) url("data:image/svg+xml,%
 a:focus-visible,button:focus-visible{outline:2px solid var(--spot);outline-offset:2px}
 
 /* ── one of the two is shown ── */
+/* a window with a mouse keeps the open book down to 700 px; a touch screen changes to single pages below 920 (turn.ts asks the same) */
 .px.dk{display:none}
-@media (min-width:920px){
+@media (min-width:920px),(min-width:700px) and (hover:hover) and (pointer:fine){
   .px.dk{display:block}
   .px.ph{display:none}
 }
@@ -26,7 +27,7 @@ a:focus-visible,button:focus-visible{outline:2px solid var(--spot);outline-offse
 /* --wall and --light (behind the book), --sheen (over it) and the shadows in pages.css are set by Light.astro, by
    the sun over Taipei. What stands here is the light of a late afternoon on the wall alone, for a browser without
    JavaScript. Both layers are the window's and do not scroll. */
-@media (min-width:920px){
+@media (min-width:920px),(min-width:700px) and (hover:hover) and (pointer:fine){
   html{background:var(--wall,#baa68a)}
   body{background:none}
   .px.dk{isolation:isolate}
@@ -46,6 +47,11 @@ a:focus-visible,button:focus-visible{outline:2px solid var(--spot);outline-offse
 @media (min-width:920px) and (max-height:829px){.stage{zoom:.875}}
 @media (min-width:920px) and (max-height:806px){.stage{zoom:.85}}
 @media (min-width:920px) and (max-width:1119px){.stage{zoom:.85}}
+/* narrower than that there is a mouse, and the book is made as small as the window asks */
+@media (max-width:919px){.stage{zoom:.8}}
+@media (max-width:865px){.stage{zoom:.75}}
+@media (max-width:811px){.stage{zoom:.7}}
+@media (max-width:757px){.stage{zoom:.65}}
 /* a window the book just fits at 85% gives up the margin under it, not a scroll bar for the sake of the margin */
 @media (min-width:920px) and (min-height:764px) and (max-height:781px){.stage{padding-bottom:4px}}
 .px.dk .px-views{min-height:740px}
@@ -73,9 +79,9 @@ html.open .px.ph .px-mview[data-v=home],html:not(.js):has(#home:target) .px.ph .
 .px.ph .pan>.px-pan{display:flex;position:absolute;left:0;right:0;top:0}
 /* the pages next to the open one wait underneath it, drawn already */
 .px.ph .pan>.px-tuck{z-index:-1}
-/* the words at the foot are pressed by their corner as well: the link reaches out over it. The cover is swiped open,
-   not pressed: its link is for a keyboard, a screen reader, and a browser without JavaScript */
-.js .px.ph .cover .open{pointer-events:none}
+/* the words at the foot are pressed by their corner as well: the link reaches out over it. A finger swipes the cover open,
+   or taps 翻開; a tap anywhere else on it does nothing. A mouse opens it anywhere (turn.ts) */
+@media (hover:hover) and (pointer:fine){.px.ph .cover{cursor:pointer}}
 .px.ph .ear{pointer-events:none}
 .px.ph .mflip a,.px.ph .cv-foot .open{position:relative}
 .px.ph .mflip a::after,.px.ph .cv-foot .open::after{content:"";position:absolute;inset:-22px -12px -20px -40px}

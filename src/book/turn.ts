@@ -12,7 +12,7 @@ type Place = { u: URL; m: Meta; id: string; mid: string }; // an address, and th
 const D = document, H = D.documentElement;
 const $ = <T extends HTMLElement = HTMLElement>(sel: string, el: ParentNode = D) => el.querySelector<T>(sel);
 const dk = $('.px.dk')!, ph = $('.px.ph')!, box = $('.px-views', dk)!, mbox = $('.px-views', ph)!, strip = $('.strip', dk)!;
-const still = matchMedia('(prefers-reduced-motion: reduce)'), wide = matchMedia('(min-width:920px)');
+const still = matchMedia('(prefers-reduced-motion: reduce)'), wide = matchMedia('(min-width:920px),(min-width:700px) and (hover:hover) and (pointer:fine)'); // as in book.css
 // the running order: [view, address] for the desk's spreads and for the phone's pages
 const ORDER: string[][] = JSON.parse(dk.dataset.book!), MORDER: string[][] = JSON.parse(ph.dataset.book!);
 
@@ -28,8 +28,15 @@ function take(doc: Document, path: string) {
     if (set[id]) continue;
     if (doc !== D) {
       v.classList.remove('px-on');
-      // a page that is not open yet does not fetch its pictures
-      v.querySelectorAll('img').forEach((i) => i.closest('.cover') || (i.loading = 'lazy'));
+      // a page that is not open yet does not fetch its pictures, and the form that is not shown (a desk's or a phone's) has none until it is
+      v.querySelectorAll('img').forEach((i) => {
+        i.loading = 'lazy';
+        if (phone !== wide.matches || !i.srcset) return;
+        const { src, srcset } = i;
+        i.removeAttribute('src');
+        i.removeAttribute('srcset');
+        wide.addEventListener('change', () => ((i.srcset = srcset), (i.src = src)), { once: true });
+      });
       (phone ? mbox : box).append(v);
     }
     set[id] = v;
@@ -320,6 +327,7 @@ function link(href: string, push = true, seen = false) {
 }
 async function next() {
   const a = asks[0];
+  if (!a && wide.matches && !thrifty) near(); // for a hand that takes the next page at once
   if (busy || drag || hand?.on || glide || !a) return;
   busy = true;
   try {
@@ -352,7 +360,7 @@ D.addEventListener('click', (e) => {
     e.preventDefault();
     // a corner pressed again before its page has lifted is another step, not the same one
     (busy || turn || glide) && a.matches('.px-hot,.mflip a') ? step(a.matches('.next,[rel=next]')) : link(a.href);
-  } else if (wide.matches && t.closest('.page.cover')) link('/#home'); // on a phone the cover is swiped open
+  } else if ((wide.matches || (e as PointerEvent).pointerType === 'mouse') && t.closest('.page.cover')) link('/#home'); // a finger swipes it open, or taps its link
   // while a page turns, the view it turns to is hidden and cannot be pressed, but its corners are where they will be
   else if ((busy || turn) && wide.matches) {
     const at = (q: string) => [...dv[cur].querySelectorAll(q)].some((c) => ((r) => e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom)(c.getBoundingClientRect()));
@@ -577,7 +585,7 @@ function release(cancel: boolean) {
   d.dur = 170 + 360 * Math.abs(d.end - d.f);
 }
 dk.addEventListener('pointerdown', (e) => {
-  if (e.button || drag || busy || turn || still.matches || !box.animate) return;
+  if (e.button || !e.isPrimary || H.matches('.big') || drag || busy || turn || still.matches || !box.animate) return;
   cand = zone(e);
   if (cand && e.pointerType === 'mouse') e.preventDefault(); // no text selection from the handle
 });
@@ -611,6 +619,25 @@ addEventListener('pointerup', () => release(false));
 addEventListener('pointercancel', () => release(true));
 addEventListener('dragstart', (e) => (cand || drag || hand) && e.preventDefault());
 
+// ── two fingers enlarge the page, which is the browser's to do ──
+// The finger that was carrying a page lets go of it, and a page that is enlarged is moved about, not turned.
+addEventListener('pointerdown', (e) => {
+  if (!e.isPrimary && (hand || cand || drag)) dispatchEvent(new PointerEvent('pointercancel', { pointerId: hand?.id, clientX: hand?.at[0][0] }));
+}, true);
+visualViewport?.addEventListener('resize', () => H.classList.toggle('big', visualViewport!.scale > 1.05));
+
+// ── an enlarged photograph ──
+// Until its file has come it is the picture on the page, enlarged. If the file never comes, it stays that.
+D.addEventListener('beforetoggle', (e) => {
+  const print = e.target as HTMLElement, big = $<HTMLImageElement>('img', print), small = $<HTMLImageElement>(`[popovertarget=${print.id}] img`, wide.matches ? dk : ph);
+  if (!big || !small?.currentSrc) return;
+  big.style.background = `url("${small.currentSrc}") 0 0/100% 100%`;
+  big.onerror = () => {
+    big.onerror = null;
+    big.src = small.currentSrc;
+  };
+}, true);
+
 // ── the contact card: the address is kept enciphered, and the right word is its key (as on the site before) ──
 D.addEventListener('submit', async (e) => {
   const form = (e.target as Element).closest<HTMLFormElement>('form.blank');
@@ -643,7 +670,12 @@ if (at.id !== cur) show(at.id);
 if (at.mid !== mcur) mshow(at.mid);
 H.classList.remove('open');
 // the neighbours are fetched when the browser is idle, the rest of the book at the first step or when a hand nears the melody or a link
-const near = () => [true, false].forEach((f) => corner(f) && load(new URL(corner(f)!, location.href).pathname).catch(() => {}));
+const near = () =>
+  [true, false].forEach((f) => {
+    const to = corner(f), u = to && new URL(to, location.href);
+    // the cover's picture is fetched as well, so that the book does not shut on a blank one
+    if (u) load(u.pathname).then(() => where(u)?.id === 'cover' && $('img', dv.cover)!.removeAttribute('loading'), () => {});
+  });
 // on a phone, where there is no melody, the nearest first and then one after another, and none unpacked under a moving finger
 async function fill() {
   const here = posIn(MORDER, mv, mcur), far = (o: string[]) => Math.abs(MORDER.indexOf(o) - here);

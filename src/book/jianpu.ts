@@ -148,7 +148,7 @@ export function svg(src: string, opts: { width?: number; size?: number; words?: 
           if (n.close && slur !== null) {
             const ys = Y_TOP - (hiUnder ? 0.36 : 0.1);
             const rise = Math.min(0.34, 0.2 + (cx - slur) * 0.05);
-            out.push(`<path d="M${f(slur)} ${f(ys)}Q${f((slur + cx) / 2)} ${f(ys - rise * 1.6)} ${f(cx)} ${f(ys)}" stroke-width="${f(0.06)}"/>`);
+            out.push(`<path d="M${f(slur)} ${f(ys)}Q${f((slur + cx) / 2)} ${f(ys - rise * 1.6)} ${f(cx)} ${f(ys)}" fill="none" stroke-width="${f(0.06)}"/>`);
             slur = null;
           }
         }

@@ -26,7 +26,7 @@ export interface Plate {
   file: string;
   caption: string;
   n: number;
-  tall?: boolean;
+  tall?: boolean; // two rows high, if it stands upright
 }
 export type Block =
   | { t: 'head'; song: Song }
@@ -151,6 +151,9 @@ export function box(b: Block): Box {
 
 // ───────────────────────── the chapters' content ─────────────────────────
 type W = (typeof workoutsData)[number];
+for (const w of workoutsData)
+  if (!w.tags.some((t) => ['Run', 'Cycle', 'Strength'].includes(t)))
+    throw new Error(`src/data/workouts.json: "${w.title}" would not be printed anywhere. It is tagged ${JSON.stringify(w.tags)}, and a workout needs one of "Run", "Cycle" or "Strength".`);
 const tagged = (tag: string) => workoutsData.filter((w) => w.tags.includes(tag));
 const workoutTrk = (w: W, i: number): Trk => ({
   no: two(i + 1),

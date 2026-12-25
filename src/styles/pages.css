@@ -106,6 +106,7 @@ body{margin:0;font-family:var(--font-sans,system-ui,sans-serif);color:var(--fore
 .cover.m .cv-lower{top:calc(var(--pic) + 43px);padding:24px 24px 0}
 .cover.m .cv-songs{font-size:18.5px;gap:12px 14px}
 .cover.m .cv-songs span{margin-right:6px}
+.cover.m .cv-songs small{display:block;margin:3px 0 0 24px;font:500 9.5px/1 var(--hei);letter-spacing:.12em;text-transform:uppercase}
 .cover.m .cv-foot{left:24px;right:24px;bottom:22px}
 .strip{margin-bottom:0}
 .wm .lettering{width:58px;height:auto}
@@ -224,6 +225,9 @@ body{margin:0;font-family:var(--font-sans,system-ui,sans-serif);color:var(--fore
 .mx .verse.lost{margin-top:30px !important;text-align:center;font-size:13px}
 .mx .lost-links{margin-top:12px !important;text-align:center;font:400 11.8px/1.5 var(--kai);letter-spacing:-.015em}
 .inkfade{opacity:var(--fade,1)}
+/* the uneven ink is the type's: photographs lie over it */
+.plate .inkfade{z-index:1}
+.pl button{position:relative;z-index:2}
 .mx{--show:0.0638;--fade:0.50}
 .ghostpage{position:absolute;inset:0;padding:26px 36px 0;transform:scaleX(-1);opacity:var(--show);filter:blur(.55px);pointer-events:none;z-index:0}
 .ghostpage .fn{left:36px;right:36px}
@@ -316,6 +320,8 @@ body{margin:0;font-family:var(--font-sans,system-ui,sans-serif);color:var(--fore
 .env-rule{display:block;width:150px;margin:11px auto 0;border-top:.6px solid currentColor;opacity:.55}
 .pk .pocket{padding:27px 12px 15px}
 .pk .pocket strong{font-size:22px}
+/* the pocket is cut out along its edge, and a frame outside it would be cut off */
+.pk .pocket:focus-visible{outline-offset:-7px}
 .pk .pocket .lk-zh{margin-bottom:4px}
 .page.m .lk-letter{width:306px}
 .page.m .pk{width:auto;margin-left:0;margin-right:0}
@@ -342,11 +348,13 @@ body{margin:0;font-family:var(--font-sans,system-ui,sans-serif);color:var(--fore
 .px.dk .page.cover{cursor:pointer}
 .px .trk[data-go]:hover .t{text-decoration:underline;text-underline-offset:3px}
 .px .strip .jm:hover .jm-en{text-decoration:underline;text-underline-offset:3px}
-.px.dk .page{touch-action:pan-y}
+.px.dk .page{touch-action:pan-y pinch-zoom}
 .px.dk[data-edge] .px-view.px-on .page,.px.dk[data-edge] .px-view.px-on .page .px-hot{cursor:grab}
 html[data-drag],html[data-drag] *{cursor:grabbing!important;user-select:none!important}
 .px-mview{position:absolute;inset:0}
-.px-scroll{position:relative;height:100%;overflow-y:auto;scrollbar-width:none;display:flex;flex-direction:column;touch-action:pan-y}
+.px-scroll{position:relative;height:100%;overflow-y:auto;scrollbar-width:none;display:flex;flex-direction:column;touch-action:pan-y pinch-zoom}
+/* while two fingers have the page enlarged, one finger moves it about */
+.big .px .page,.big .px-scroll{touch-action:auto}
 .px-scroll::-webkit-scrollbar{display:none}
 .px-scroll>*{flex-shrink:0}
 .px-scroll .page.m:not(.cover){flex:1 0 auto;min-height:0}
