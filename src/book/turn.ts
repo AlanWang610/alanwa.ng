@@ -624,7 +624,24 @@ addEventListener('dragstart', (e) => (cand || drag || hand) && e.preventDefault(
 addEventListener('pointerdown', (e) => {
   if (!e.isPrimary && (hand || cand || drag)) dispatchEvent(new PointerEvent('pointercancel', { pointerId: hand?.id, clientX: hand?.at[0][0] }));
 }, true);
-visualViewport?.addEventListener('resize', () => H.classList.toggle('big', visualViewport!.scale > 1.05));
+// While two are down the page is drawn plainly (.pinch in pages.css), until they have been up for a moment; whether one
+// finger moves it about is settled when they lift, so that nothing else is worked out on the way.
+let two = false, plain: ReturnType<typeof setTimeout> | undefined;
+const size = () => two || H.classList.toggle('big', (visualViewport?.scale ?? 1) > 1.05);
+visualViewport?.addEventListener('resize', size);
+addEventListener('touchstart', (e) => {
+  clearTimeout(plain);
+  if (e.touches.length < 2) return;
+  two = true;
+  H.classList.add('pinch');
+}, { passive: true });
+for (const t of ['touchend', 'touchcancel'] as const)
+  addEventListener(t, (e) => {
+    if (e.touches.length || !H.matches('.pinch')) return;
+    two = false;
+    size();
+    plain = setTimeout(() => H.classList.remove('pinch'), 500);
+  }, { passive: true });
 
 // ── an enlarged photograph ──
 // Until its file has come it is the picture on the page, enlarged. If the file never comes, it stays that.

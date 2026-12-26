@@ -359,9 +359,15 @@ html[data-drag],html[data-drag] *{cursor:grabbing!important;user-select:none!imp
 .px-mview{position:absolute;inset:0}
 .px-scroll{position:relative;height:100%;overflow-y:auto;scrollbar-width:none;display:flex;flex-direction:column;touch-action:pan-y pinch-zoom}
 /* while two fingers have the page enlarged, one finger moves it about */
-.big .px .page,.big .px-scroll{touch-action:auto}
+.big .px-on .page,.big .px-on.px-scroll{touch-action:auto}
 /* and the pages waiting beside it are not drawn at that size too: they cannot be turned to */
-.big .px-tuck{visibility:hidden}
+.pinch .px-tuck,.big .px-tuck{opacity:0;content-visibility:hidden}
+/* while two fingers are on it a page is drawn plainly, and quickly: what is only seen at rest comes back when they lift.
+   The paper is as dark without its grain as it is with it */
+.pinch .px.ph .page::before,.pinch .px.ph .photolay,.pinch .px.ph .ghostpage{display:none}
+.pinch .px.ph .page:not(.cover){background-color:#dfd9c7}
+.pinch .px.ph .page.plate{background-color:#f0ece1}
+.pinch .px.ph :is(.jps,h2,.lettering,.stamp){filter:none}
 .px-scroll::-webkit-scrollbar{display:none}
 .px-scroll>*{flex-shrink:0}
 .px-scroll .page.m:not(.cover){flex:1 0 auto;min-height:0}
