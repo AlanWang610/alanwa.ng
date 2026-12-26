@@ -25,6 +25,7 @@ export interface Trk {
 export interface Plate {
   file: string;
   caption: string;
+  alt: string; // what is to be seen in it, for a reader who cannot see it
   n: number;
   tall?: boolean; // two rows high, if it stands upright
 }

@@ -29,7 +29,8 @@ interface Props {
   ctx?: Ctx;
   lightbox?: boolean;
 }
-const { title, description, canonicalPath, here = '', at = '', mview, moff, ctx, lightbox = false } = Astro.props;
+const { description, canonicalPath, here = '', at = '', mview, moff, ctx, lightbox = false } = Astro.props;
+const title = `${Astro.props.title} - Alan Wang`;
 const { book } = await site();
 const cover = Astro.slots.has('phone-cover');
 const siteUrl = Astro.site?.toString().replace(/\/$/, '') ?? '';

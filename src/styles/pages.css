@@ -236,9 +236,14 @@ body{margin:0;font-family:var(--font-sans,system-ui,sans-serif);color:var(--fore
 .p-fin .photolay{opacity:0.25}
 .p-fin .verso::after{right:-160px;background:linear-gradient(to left,rgba(40,30,10,.26),rgba(40,30,10,.09) 2%,rgba(40,30,10,0) 7%) no-repeat 0 0/520px 100%;box-shadow:inset 0 0 0 .5px rgba(110,85,40,0.090),inset 0 0 26px rgba(150,112,48,0.080),inset 0 0 90px rgba(160,120,52,0.040)}
 .p-fin .recto::after{left:-160px;background:linear-gradient(to right,rgba(40,30,10,.26),rgba(40,30,10,.09) 2%,rgba(40,30,10,0) 7%) no-repeat 100% 0/520px 100%;box-shadow:inset 0 0 0 .5px rgba(110,85,40,0.090),inset 0 0 26px rgba(150,112,48,0.080),inset 0 0 90px rgba(160,120,52,0.040)}
-.p-fin .page.m::after{left:-160px;background:linear-gradient(to right,rgba(40,30,10,.26),rgba(40,30,10,.09) 2%,rgba(40,30,10,0) 7%) no-repeat 100% 0/390px 100%;box-shadow:inset 0 0 0 .5px rgba(110,85,40,0.090),inset 0 0 26px rgba(150,112,48,0.080),inset 0 0 90px rgba(160,120,52,0.040)}
+/* a phone's page: the binding edge as wide as the page is, and at the other three (--e) what two blurred shadows are on a
+   desk. A blur is worked out anew for every piece of the page and every size two fingers give it, and so is the tile of a
+   gradient or a drawing that repeats: hence the no-repeat, and grain.webp */
+.p-fin .page.m::after{--e:rgba(153,115,49,.055),rgba(157,117,51,.018) 18px,rgba(160,120,52,0) 66px;left:-160px;background:linear-gradient(to right,rgba(40,30,10,.26),rgba(40,30,10,.09) 2%,rgba(40,30,10,0) 7%) 100% 0/calc(100% - 160px) 100% no-repeat,linear-gradient(to left,var(--e)) 100% 0/66px 100% no-repeat,linear-gradient(var(--e)) 0 0/100% 66px no-repeat,linear-gradient(to top,var(--e)) 0 100%/100% 66px no-repeat;box-shadow:inset 0 0 0 .5px rgba(110,85,40,.09)}
 .p-fin .page.cover.m::after{left:0;background:none;box-shadow:none}
-.page.m .ghostpage{padding:26px 18px 0;overflow:hidden}
+/* on a phone its letters are soft shadows, which look the same: a blur is laid over the whole page, piece by piece */
+.page.m .ghostpage{padding:26px 18px 0;overflow:hidden;filter:none;color:transparent;text-shadow:0 0 1.1px var(--ink)}
+.page.m .ghostpage *{color:inherit;filter:none}
 .mx .proj .pjh{position:relative;margin:6px 0 2px;text-align:center}
 .mx .proj .pjh .no{position:absolute;left:0;top:7px;font:400 11.8px/1.2 var(--tw)}
 .mx .proj .name{margin:0;font:700 21px/1.25 var(--tw);letter-spacing:.14em;text-align:center}
@@ -355,6 +360,8 @@ html[data-drag],html[data-drag] *{cursor:grabbing!important;user-select:none!imp
 .px-scroll{position:relative;height:100%;overflow-y:auto;scrollbar-width:none;display:flex;flex-direction:column;touch-action:pan-y pinch-zoom}
 /* while two fingers have the page enlarged, one finger moves it about */
 .big .px .page,.big .px-scroll{touch-action:auto}
+/* and the pages waiting beside it are not drawn at that size too: they cannot be turned to */
+.big .px-tuck{visibility:hidden}
 .px-scroll::-webkit-scrollbar{display:none}
 .px-scroll>*{flex-shrink:0}
 .px-scroll .page.m:not(.cover){flex:1 0 auto;min-height:0}

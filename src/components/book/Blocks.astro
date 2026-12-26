@@ -61,8 +61,8 @@ const beside = (p: { width: number; height: number }) => (!phone && p.width / p.
               {ghost ? (
                 <img src={ph.tiny} alt="" width={ph.width} height={ph.height} style={style} />
               ) : (
-                <button type="button" popovertarget={ph.id} aria-label={`${plateNo(p.n)} ${p.caption}`}>
-                  <img src={ph.src} srcset={ph.srcset} sizes={phone ? '(min-width: 520px) 484px, calc(100vw - 36px)' : b.cls === 'three' ? '141px' : '216px'} alt={p.caption} width={ph.width} height={ph.height} style={style} loading="lazy" decoding="async" />
+                <button type="button" popovertarget={ph.id}>
+                  <img src={ph.src} srcset={ph.srcset} sizes={phone ? '(min-width: 520px) 484px, calc(100vw - 36px)' : b.cls === 'three' ? '141px' : '216px'} alt={p.alt} width={ph.width} height={ph.height} style={style} loading="lazy" decoding="async" />
                 </button>
               )}
               <figcaption><b lang="zh-Hant">{plateNo(p.n)}</b>{p.caption}</figcaption>

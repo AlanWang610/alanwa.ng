@@ -101,16 +101,16 @@ html.open .px.ph .px-mview[data-v=home],html:not(.js):has(#home:target) .px.ph .
   .js .cv-hint::after{animation:none!important}
 }
 .px.ph .page.m{width:auto}
-/* the uneven ink, drawn once: worked out at a phone's three pixels to one, it was three quarters of the work of painting a page */
+/* the uneven ink and the grain, drawn once: worked out by the phone for every piece of a page, and again at every size two
+   fingers give it, they were most of the work of painting */
 .px.ph .inkfade{background:url(../assets/paper/fade.webp) 0 0/900px}
+.px.ph .page::before{background:url(../assets/paper/grain.webp) 0 0/160px}
 /* a page as wide as the screen leaves no desk to paint */
 @media (max-width:520px){body{background-image:none}}
 .px.ph .cover.m{--w:min(100vw,520px);--screen:max(100dvh,540px);--ih:max(calc(var(--w)*1.49925),var(--pic));width:auto}
 .px.ph .cover.m .cv-photo img{left:calc((var(--w) - var(--ih)/1.49925)/2);top:max(calc(var(--w)*-.359),calc(var(--pic)*.5516 - var(--w)*.87154),calc(var(--pic) - var(--ih)));height:var(--ih);width:auto}
 /* narrower than the 390 px the cover was drawn at, the song list shrinks with the screen and stays two columns of single lines */
 .px.ph .cover.m .cv-songs{font-size:min(18.5px,4.75vw);column-gap:min(14px,3.6vw);white-space:nowrap}
-/* the shade along the binding edge is as wide as the page, whatever that is */
-.px.ph .p-fin .page.m::after{background-size:calc(100% - 160px) 100%}
 
 /* ── things that are real here and were drawn in the prototype ── */
 .mh h1.sub{font-weight:400}
